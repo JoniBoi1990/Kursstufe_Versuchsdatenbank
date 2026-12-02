@@ -249,7 +249,7 @@
     learningPathOrder: 6,
     summaryCard: {
       target: "Peptidbindungen – mindestens zwei pro Molekül (ab Tripeptid / Polypeptid)",
-      reagent: "Natronlauge (NaOH, stark alkalisch) + verdünnte CuSO₄-Lösung (Cu²⁺), 20 °C",
+      reagent: "Natronlauge (NaOH, 10 %ig) + Biuret-Reagenz bzw. 1 %ige CuSO₄-Lösung (RT, im Zweifel Wasserbad ca. 60 °C)",
       positiveSignal: "Farbumschlag von hellblau zu rotviolett (lila)"
     },
     labConfig: {
@@ -257,34 +257,38 @@
       reagentLabel: "NaOH + CuSO₄",
       reagentActionLabel: "NaOH & CuSO₄ zugeben",
       supportsHeating: false,
-      heatingHint: "Komplexbildung läuft direkt bei Raumtemperatur (20 °C) ab.",
+      heatingHint: "Läuft teils bei Raumtemperatur ab; im Labor Wasserbad (ca. 60 °C) bereithalten.",
       labProcedure: {
         title: "Labor-Durchführung: Mengen & Praxishinweise",
         volumes: [
           "ca. 2 mL Probenlösung im Reagenzglas",
-          "ca. 1–2 mL verdünnte Natronlauge (NaOH, c ≈ 1–2 mol/L)",
-          "nur wenige Tropfen (ca. 3–5 Tropfen, max. 0,5 mL) stark verdünnte Kupfersulfat-Lösung (CuSO₄, c ≈ 0,05–0,1 mol/L bzw. 1 %ig)"
+          "2 mL Natronlauge (NaOH, 10 %ig)",
+          "ca. 5 mL Biuret-Reagenz oder 1 %ige Kupfersulfat-Lösung (CuSO₄)"
         ],
         steps: [
-          "Probenlösung vorlegen, zuerst Natronlauge (NaOH) zugeben und gut durchmischen, damit das Milieu stark alkalisch ist.",
-          "Anschließend stark verdünnte CuSO₄-Lösung tropfenweise (nur wenige Tropfen!) zugeben.",
-          "Sofort kräftig schütteln, damit sich die Lösungen vollständig vermischen (Raumtemperatur reicht aus – nicht erhitzen!)."
+          "Probenlösung vorlegen, 2 mL Natronlauge (10 %ig) zugeben und gut durchmischen, damit das Milieu stark alkalisch ist.",
+          "Empfohlen: Proteinlösung mit der Natronlauge im Wasserbad (ca. 60 °C) kurz erwärmen – durch Denaturierung/Entfaltung werden verdeckte Peptidbindungen frei zugänglich.",
+          "Erst danach ca. 5 mL Biuret-Reagenz bzw. 1 %ige CuSO₄-Lösung zugeben und kräftig schütteln; tritt bei Raumtemperatur keine sichere Färbung ein, im Wasserbad (ca. 60 °C) erwärmen."
         ],
         troubleshooting: [
           {
+            label: "Reaktion bei Raumtemperatur nicht sicher",
+            text: "Die Komplexbildung tritt bei Raumtemperatur nicht immer sicher ein – Wasserbad (ca. 60 °C) parat halten und im Zweifel erwärmen (ideal: Probe + NaOH bereits vor der Kupfersalz-Zugabe zur Denaturierung/Entfaltung erwärmen)."
+          },
+          {
             label: "Blauer Cu(OH)₂-Niederschlag entsteht",
-            text: "Bei zu viel CuSO₄-Lösung oder unzureichendem Mischen fällt unlösliches, hellblaues Kupfer(II)-hydroxid (Cu(OH)₂↓) aus und überdeckt den Farbkomplex → kräftig schütteln, ggf. etwas NaOH nachgeben oder den Ansatz mit deutlich weniger CuSO₄ wiederholen."
+            text: "Bei lokaler Überkonzentration oder unzureichendem Mischen fällt unlösliches, hellblaues Kupfer(II)-hydroxid (Cu(OH)₂↓) aus und überdeckt den Farbkomplex → kräftig schütteln, im Zweifel etwas NaOH zugeben oder erneut mischen."
           },
           {
             label: "Ausfallende Proteine / matschiger Niederschlag",
-            text: "Im stark alkalischen Milieu können Proteine ausflocken und zusammen mit Cu(OH)₂ einen trüben, matschigen Niederschlag bilden → im Zweifel tropfenweise weitere Natronlauge (NaOH) zugeben, bis sich der Niederschlag wieder löst, und sehr gründlich schütteln, bis alles homogen durchmischt ist."
+            text: "Im stark alkalischen Milieu können Proteine ausflocken und zusammen mit Cu(OH)₂ einen trüben, matschigen Niederschlag bilden → im Zweifel weitere Natronlauge (NaOH) zugeben, bis sich der Niederschlag wieder löst, und sehr gründlich schütteln, bis alles homogen durchmischt ist."
           },
           {
             label: "Schwache Färbung sicher beurteilen",
             text: "Bei geringer Peptid-/Proteinkonzentration gegen ein weißes Blatt Papier und direkt neben der hellblauen Wasser-Blindprobe vergleichen."
           }
         ],
-        safety: "Schutzbrille tragen! Natronlauge (NaOH) ist stark ätzend. Kupferhaltige Reste im Schwermetall-Sammelbehälter entsorgen."
+        safety: "Schutzbrille tragen! 10 %ige Natronlauge (NaOH) ist stark ätzend; heißes Wasserbad (ca. 60 °C) beachten. Kupferhaltige Reste im Schwermetall-Sammelbehälter entsorgen."
       },
       samples: [
         { id: "protein", label: "Protein (Albumin)", formulaHint: "Viele Peptidbindungen" },

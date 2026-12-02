@@ -599,13 +599,12 @@
         title: "Labor-Durchführung: Mengen & Praxishinweise",
         volumes: [
           "ca. 2 mL Silbernitrat-Lösung (AgNO₃, c ≈ 0,1 mol/L) in einem sauberen, fettfreien Reagenzglas",
-          "1–2 Tropfen verdünnte Natronlauge (NaOH, c ≈ 1–2 mol/L)",
-          "verdünnte Ammoniak-Lösung (NH₃, c ≈ 2 mol/L) – nur tropfenweise bis zum klaren Lösen",
+          "verdünnte Ammoniak-Lösung (NH₃-Lösung, c ≈ 2 mol/L) – nur tropfenweise bis zum klaren Lösen",
           "ca. 1–2 mL Probenlösung (ca. 1–2 %ige Zuckerlösung)"
         ],
         steps: [
-          "AgNO₃-Lösung im absolut sauberen Reagenzglas vorlegen und 1–2 Tropfen NaOH zugeben: Es fällt ein brauner Niederschlag von Ag₂O aus.",
-          "Verdünnte NH₃-Lösung tropfenweise unter Schwenken zugeben, bis sich der braune Niederschlag gerade eben wieder klar als [Ag(NH₃)₂]⁺ löst.",
+          "AgNO₃-Lösung im absolut sauberen Reagenzglas vorlegen und verdünnte NH₃-Lösung tropfenweise zugeben: Zunächst fällt durch das alkalische Milieu ein brauner Niederschlag von Ag₂O aus.",
+          "Weitere verdünnte NH₃-Lösung tropfenweise unter leichtem Schwenken zugeben, bis sich der braune Niederschlag gerade eben wieder klar als [Ag(NH₃)₂]⁺ löst.",
           "Probenlösung zugeben, kurz umschwenken und das Reagenzglas ruhig für 2–5 min ins warme Wasserbad (ca. 60–80 °C) stellen – während der Spiegelbildung nicht mehr schütteln!"
         ],
         troubleshooting: [
@@ -618,7 +617,7 @@
             text: "NH₃-Lösung exakt nur bis zum gerade klaren Auflösen des braunen Ag₂O-Niederschlags zugeben – ein starker Überschuss hemmt die Reaktion."
           }
         ],
-        safety: "Schutzbrille und Handschuhe tragen (ätzende NaOH/NH₃; AgNO₃ verursacht dunkle Flecken). Wichtig: Ansatz direkt nach Versuchsende mit verdünnter Säure (z. B. verd. HNO₃ oder Essigsäure) ansäuern und im Schwermetallbehälter entsorgen – niemals eintrocknen oder stehen lassen (Gefahr explosiver Silberverbindungen wie Knallsilber!)."
+        safety: "Schutzbrille und Handschuhe tragen (ätzende NH₃-Lösung; AgNO₃ verursacht dunkle Flecken). Wichtig: Ansatz direkt nach Versuchsende mit verdünnter Säure (z. B. verd. HNO₃ oder Essigsäure) ansäuern und im Schwermetallbehälter entsorgen – niemals eintrocknen oder stehen lassen (Gefahr explosiver Silberverbindungen wie Knallsilber!)."
       },
       samples: [
         { id: "glucose", label: "D-Glucose", formulaHint: "Aldohexose" },

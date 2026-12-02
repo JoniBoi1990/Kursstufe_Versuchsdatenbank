@@ -1575,7 +1575,7 @@
           }
         ],
         takeaway:
-          "Der rotviolette Chelatkomplex entsteht bereits bei Raumtemperatur (20 °C)."
+          "Im Labor empfiehlt es sich, die Proteinlösung mit NaOH vor der Cu²⁺-Zugabe im Wasserbad (ca. 60 °C) zu erwärmen (Denaturierung/Entfaltung legt die Peptidbindungen frei)."
       };
     }
     if (sampleId === "dipeptid") {

@@ -114,6 +114,7 @@ test("Benedict and Tollens require reagent before heat and distinguish reducing 
   const tolProcText = JSON.stringify(tollens.labConfig.labProcedure);
   assert.match(tolProcText, /tropfenweise/i);
   assert.match(tolProcText, /Knallsilber|Säure|ansäuern/i);
+  assert.doesNotMatch(tolProcText, /NaOH|Natronlauge/i);
 });
 
 test("Iod-Probe shows reversible thermal decolorization and hexagon-chain SVGs", () => {

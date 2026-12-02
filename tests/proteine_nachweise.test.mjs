@@ -97,4 +97,10 @@ test("Biuret distinguishes Tripeptid/Protein (>=2 peptide bonds) from Dipeptid a
   assert.match(biuProcText, /Natronlauge|NaOH/);
   assert.match(biuProcText, /matschig|Niederschlag/i);
   assert.match(biuProcText, /schütteln/i);
+  assert.match(biuProcText, /10 %/);
+  assert.match(biuProcText, /5 mL/);
+  assert.match(biuProcText, /Biuret-Reagenz/);
+  assert.match(biuProcText, /60 °C/);
+  assert.match(biuProcText, /Denaturierung|Entfaltung/);
+  assert.doesNotMatch(biuProcText, /nicht erhitzen/i);
 });
