@@ -10,6 +10,7 @@ test("index.html meets offline file://, accessibility, and DOM contract", () => 
   assert.doesNotMatch(html, /<table\b/i);
   assert.match(html, /<script\s+defer\s+src="data\/kh_nachweise\.js"><\/script>/);
   assert.match(html, /<script\s+defer\s+src="data\/proteine_nachweise\.js"><\/script>/);
+  assert.match(html, /<script\s+defer\s+src="data\/molecule_structures\.js"><\/script>/);
   assert.match(html, /<script\s+defer\s+src="app\.js"><\/script>/);
 
   for (const id of [
@@ -29,6 +30,7 @@ test("index.html meets offline file://, accessibility, and DOM contract", () => 
     "reagent-btn",
     "reset-btn",
     "temp-control-container",
+    "lab-procedure-container",
     "vessel-stage",
     "lab-observation",
     "summary-card",
@@ -39,16 +41,27 @@ test("index.html meets offline file://, accessibility, and DOM contract", () => 
     "path-progress-bar",
     "mark-done-btn",
     "prev-exp-btn",
-    "next-exp-btn"
+    "next-exp-btn",
+    "molecule-modal",
+    "molecule-modal-kicker",
+    "molecule-modal-title",
+    "molecule-modal-samples",
+    "molecule-modal-body",
+    "molecule-modal-close"
   ]) {
     assert.ok(html.includes(`id="${id}"`), `Missing element id="${id}"`);
   }
   assert.doesNotMatch(html, /<summary>[\s\S]*?<h[1-6]\b/i);
+  assert.match(html, /<dialog\b[^>]*id="molecule-modal"[^>]*closedby="any"[^>]*aria-labelledby="molecule-modal-title"/i);
+  assert.match(html, /<h1\s+id="molecule-modal-title">/i);
+  assert.match(html, /<form\s+method="dialog">/i);
+  assert.doesNotMatch(html, /role="dialog"/i);
+  assert.doesNotMatch(html, /aria-modal/i);
   assert.match(html, /assets\/birklehof_logo\.png/);
   assert.match(html, /assets\/mint_logo\.png/);
 });
 
-test("style.css implements Modern Web Guidance for dark-mode, accordion, responsive containers, and LF styling", () => {
+test("style.css implements Modern Web Guidance for dark-mode, accordion, responsive containers, modal dialog, and LF styling", () => {
   const css = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/style.css"), "utf8");
   assert.match(css, /color-scheme:\s*light dark/);
   assert.match(css, /@media\s*\(prefers-color-scheme:\s*dark\)/);
@@ -61,6 +74,12 @@ test("style.css implements Modern Web Guidance for dark-mode, accordion, respons
   assert.match(css, /\d+dvh\b/);
   assert.match(css, /aspect-ratio:/);
   assert.match(css, /clamp\(/);
+  assert.match(css, /overscroll-behavior:\s*contain/);
+  assert.match(css, /dialog\.molecule-modal::backdrop[\s\S]*?overflow:\s*hidden/);
+  assert.match(css, /@starting-style/);
+  assert.match(css, /transition-property:[^\n;]*overlay/);
+  assert.match(css, /\.lab-procedure-box\b/);
+  assert.match(css, /details\.lab-procedure-box::details-content/);
   assert.match(css, /\.lf-box\b/);
   assert.match(css, /#f3effd/i);
   assert.match(css, /#5b3cc4/i);

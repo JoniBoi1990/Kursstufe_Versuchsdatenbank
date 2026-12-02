@@ -7,12 +7,17 @@ import vm from "node:vm";
 function loadAppBundle() {
   const kh = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/data/kh_nachweise.js"), "utf8");
   const pr = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/data/proteine_nachweise.js"), "utf8");
+  const mol = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/data/molecule_structures.js"), "utf8");
   const app = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/app.js"), "utf8");
   const sandbox = { window: {} };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
-  vm.runInNewContext(kh + "\n" + pr + "\n" + app, sandbox);
-  return { db: sandbox.VERSUCHS_DATENBANK, App: sandbox.VersuchsDBApp };
+  vm.runInNewContext(kh + "\n" + pr + "\n" + mol + "\n" + app, sandbox);
+  return {
+    db: sandbox.VERSUCHS_DATENBANK,
+    mol: sandbox.MOLECULE_STRUCTURES,
+    App: sandbox.VersuchsDBApp
+  };
 }
 
 test("filterExperiments matches category, tags, and text queries", () => {
@@ -291,10 +296,14 @@ test("in-experiment actions update controls in-place without rebuilding DOM or d
     header: mockDoc.getElementById("experiment-header").htmlWrites,
     samples: mockDoc.getElementById("sample-buttons").htmlWrites,
     temp: mockDoc.getElementById("temp-control-container").htmlWrites,
+    proc: mockDoc.getElementById("lab-procedure-container").htmlWrites,
     summary: mockDoc.getElementById("summary-card").htmlWrites,
     lf: mockDoc.getElementById("lf-container").htmlWrites,
     grid: mockDoc.getElementById("experiment-grid").htmlWrites
   };
+
+  assert.match(mockDoc.getElementById("lab-procedure-container").innerHTML, /<details class="lab-procedure-box">/);
+  assert.doesNotMatch(mockDoc.getElementById("lab-procedure-container").innerHTML, /class="lf-box"/);
 
   ctrl.selectSample("maltose");
   assert.equal(sampleStubs[1].classList.contains("is-active"), true);
@@ -317,6 +326,7 @@ test("in-experiment actions update controls in-place without rebuilding DOM or d
   assert.equal(mockDoc.getElementById("experiment-header").htmlWrites, writesBefore.header);
   assert.equal(mockDoc.getElementById("sample-buttons").htmlWrites, writesBefore.samples);
   assert.equal(mockDoc.getElementById("temp-control-container").htmlWrites, writesBefore.temp);
+  assert.equal(mockDoc.getElementById("lab-procedure-container").htmlWrites, writesBefore.proc);
   assert.equal(mockDoc.getElementById("summary-card").htmlWrites, writesBefore.summary);
   assert.equal(mockDoc.getElementById("lf-container").htmlWrites, writesBefore.lf);
   assert.equal(mockDoc.getElementById("experiment-grid").htmlWrites, writesBefore.grid);
@@ -378,4 +388,85 @@ test("preserveScroll restores scrollY if browser clamps scroll during DOM update
   ctrl.selectSample("fructose");
   assert.equal(scrollRestoredTo, 380);
   assert.equal(sandbox.scrollY, 380);
+});
+
+test("molecule modal renders structural SVGs for every experiment/sample pair and preserves lab state", () => {
+  const { db, mol, App } = loadAppBundle();
+  for (const exp of db.experiments) {
+    for (const sample of exp.labConfig.samples) {
+      const content = mol.getMoleculeModalContent(exp.id, sample.id, {
+        reagentAdded: true,
+        heated: exp.labConfig.supportsHeating
+      });
+      assert.ok(content.title, `Missing modal title for ${exp.id}/${sample.id}`);
+      assert.ok(Array.isArray(content.cards) && content.cards.length >= 1, `Missing cards for ${exp.id}/${sample.id}`);
+      for (const card of content.cards) {
+        assert.match(card.svg, /<svg\b[^>]*>/, `Card ${card.name} missing SVG in ${exp.id}/${sample.id}`);
+      }
+    }
+  }
+
+  let modalShown = 0;
+  let modalClosed = 0;
+  const makeStub = (extra = {}) => ({
+    innerHTML: "",
+    textContent: "",
+    value: "",
+    max: 6,
+    hidden: false,
+    open: false,
+    disabled: false,
+    returnValue: "",
+    classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+    dataset: {},
+    attributes: {},
+    setAttribute(k, v) { this.attributes[k] = String(v); },
+    getAttribute(k) { return this.attributes[k] ?? null; },
+    removeAttribute(k) { delete this.attributes[k]; },
+    hasAttribute(k) { return k in this.attributes; },
+    addEventListener() {},
+    querySelectorAll: () => [],
+    querySelector: () => null,
+    closest: () => null,
+    ...extra
+  });
+
+  const modalEl = makeStub({
+    showModal() {
+      this.open = true;
+      modalShown += 1;
+    },
+    close() {
+      this.open = false;
+      modalClosed += 1;
+    }
+  });
+  const elements = new Map([["molecule-modal", modalEl]]);
+  const mockDoc = {
+    documentElement: makeStub(),
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, makeStub());
+      return elements.get(id);
+    },
+    querySelectorAll: () => [],
+    addEventListener() {}
+  };
+
+  const ctrl = App.initVersuchsDatenbank({ document: mockDoc, storage: null, db });
+  ctrl.selectExperiment("tollens-probe");
+  ctrl.selectSample("maltose");
+  ctrl.openMoleculeModal();
+  assert.equal(modalShown, 1);
+  assert.equal(modalEl.open, true);
+  assert.match(mockDoc.getElementById("molecule-modal-title").textContent, /Maltose/);
+  assert.match(mockDoc.getElementById("molecule-modal-body").innerHTML, /<svg\b/);
+
+  // Opening/previewing another sample in modal does not change active lab sample
+  ctrl.openMoleculeModal("saccharose");
+  assert.equal(ctrl.getState().lab.sampleId, "maltose");
+  assert.match(mockDoc.getElementById("molecule-modal-title").textContent, /Saccharose/);
+
+  ctrl.closeMoleculeModal();
+  assert.equal(modalClosed, 1);
+  assert.equal(modalEl.open, false);
 });

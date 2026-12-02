@@ -76,6 +76,33 @@
       reagentActionLabel: "Ninhydrin-Lösung zugeben",
       supportsHeating: true,
       heatingHint: "Die Kondensation zu Ruhemanns Purpur benötigt Wärme (80 °C).",
+      labProcedure: {
+        title: "Labor-Durchführung: Mengen & Praxishinweise",
+        volumes: [
+          "ca. 2 mL Probenlösung (neutral bis schwach sauer, pH ~5–7)",
+          "ca. 5–10 Tropfen (ca. 0,5 mL) Ninhydrin-Lösung (0,2–1 %ig)"
+        ],
+        steps: [
+          "Probenlösung und Ninhydrin-Lösung im Reagenzglas vorlegen und gründlich durchmischen.",
+          "Ansatz für 2–5 min in ein heißes Wasserbad (ca. 80 °C) stellen.",
+          "Farbumschlag nach tief blauviolett (Ruhemanns Purpur) beobachten."
+        ],
+        troubleshooting: [
+          {
+            label: "Keine Färbung bei Raumtemperatur",
+            text: "Die Kondensation zu Ruhemanns Purpur benötigt Wärme (~80 °C) – ausreichend lange im Wasserbad erhitzen."
+          },
+          {
+            label: "Weiße Trübung bei Proteinproben",
+            text: "Proteine flocken bei 80 °C oft weiß aus (Hitzedenaturierung), liefern aber ohne Hydrolyse keine tief blauviolette Färbung (Nachweis negativ!)."
+          },
+          {
+            label: "Fehlreaktion durch Fingerabdrücke",
+            text: "Hautschweiß enthält freie Aminosäuren – Reagenzglasöffnung nicht mit bloßen Fingern berühren und Hautkontakt mit Ninhydrin vermeiden (lang anhaltende Violettfärbung)."
+          }
+        ],
+        safety: "Schutzbrille und Handschuhe tragen (Ninhydrin reizend/gesundheitsschädlich). Bei ethanolischer Ninhydrin-Lösung keine offene Flamme verwenden, sondern im Wasserbad erhitzen!"
+      },
       samples: [
         { id: "glycin", label: "Glycin", formulaHint: "Freie Aminosäure" },
         { id: "dipeptid", label: "Dipeptid (Gly-Ala)", formulaHint: "Kurzes Peptid" },
@@ -192,12 +219,12 @@
           <text x="130" y="80" text-anchor="middle" font-size="11" font-weight="800" fill="#134e4a">−NH₂</text>
           <rect x="156" y="54" width="84" height="44" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.8"/>
           <text x="198" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">Ninhydrin</text>
-          <path d="M244,76 H274" stroke="${ready ? "#5b21b6" : "#64748b"}" stroke-width="2.5" marker-end="url(#nin-arrow)"/>
+          <line x1="244" y1="76" x2="266" y2="76" stroke="${ready ? "#5b21b6" : "#64748b"}" stroke-width="2.5" stroke-linecap="round"/>
+          <polygon points="265,71 275,76 265,81" fill="${ready ? "#5b21b6" : "#64748b"}"/>
           <rect x="278" y="48" width="66" height="58" rx="10" fill="${ready ? "#ede9fe" : "#f8fafc"}" stroke="${ready ? "#5b21b6" : "#94a3b8"}" stroke-width="2"/>
           <text x="311" y="72" text-anchor="middle" font-size="10.5" font-weight="700" fill="${ready ? "#4c1d95" : "#475569"}">${ready ? "Ruhemanns" : "Wartet"}</text>
           <text x="311" y="88" text-anchor="middle" font-size="10.5" font-weight="700" fill="${ready ? "#4c1d95" : "#475569"}">${ready ? "Purpur" : "auf 80 °C"}</text>
           <text x="180" y="146" text-anchor="middle" font-size="11" font-weight="700" fill="${ready ? "#4c1d95" : "currentColor"}">${ready ? "N-Atom verbrückt zwei Ninhydrin-Reste → blauviolett" : "Erst bei 80 °C bildet sich der konjugierte Farbstoff"}</text>
-          <defs><marker id="nin-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
         </svg>`;
       }
     },
@@ -231,6 +258,34 @@
       reagentActionLabel: "NaOH & CuSO₄ zugeben",
       supportsHeating: false,
       heatingHint: "Komplexbildung läuft direkt bei Raumtemperatur (20 °C) ab.",
+      labProcedure: {
+        title: "Labor-Durchführung: Mengen & Praxishinweise",
+        volumes: [
+          "ca. 2 mL Probenlösung im Reagenzglas",
+          "ca. 1–2 mL verdünnte Natronlauge (NaOH, c ≈ 1–2 mol/L)",
+          "nur wenige Tropfen (ca. 3–5 Tropfen, max. 0,5 mL) stark verdünnte Kupfersulfat-Lösung (CuSO₄, c ≈ 0,05–0,1 mol/L bzw. 1 %ig)"
+        ],
+        steps: [
+          "Probenlösung vorlegen, zuerst Natronlauge (NaOH) zugeben und gut durchmischen, damit das Milieu stark alkalisch ist.",
+          "Anschließend stark verdünnte CuSO₄-Lösung tropfenweise (nur wenige Tropfen!) zugeben.",
+          "Sofort kräftig schütteln, damit sich die Lösungen vollständig vermischen (Raumtemperatur reicht aus – nicht erhitzen!)."
+        ],
+        troubleshooting: [
+          {
+            label: "Blauer Cu(OH)₂-Niederschlag entsteht",
+            text: "Bei zu viel CuSO₄-Lösung oder unzureichendem Mischen fällt unlösliches, hellblaues Kupfer(II)-hydroxid (Cu(OH)₂↓) aus und überdeckt den Farbkomplex → kräftig schütteln, ggf. etwas NaOH nachgeben oder den Ansatz mit deutlich weniger CuSO₄ wiederholen."
+          },
+          {
+            label: "Ausfallende Proteine / matschiger Niederschlag",
+            text: "Im stark alkalischen Milieu können Proteine ausflocken und zusammen mit Cu(OH)₂ einen trüben, matschigen Niederschlag bilden → im Zweifel tropfenweise weitere Natronlauge (NaOH) zugeben, bis sich der Niederschlag wieder löst, und sehr gründlich schütteln, bis alles homogen durchmischt ist."
+          },
+          {
+            label: "Schwache Färbung sicher beurteilen",
+            text: "Bei geringer Peptid-/Proteinkonzentration gegen ein weißes Blatt Papier und direkt neben der hellblauen Wasser-Blindprobe vergleichen."
+          }
+        ],
+        safety: "Schutzbrille tragen! Natronlauge (NaOH) ist stark ätzend. Kupferhaltige Reste im Schwermetall-Sammelbehälter entsorgen."
+      },
       samples: [
         { id: "protein", label: "Protein (Albumin)", formulaHint: "Viele Peptidbindungen" },
         { id: "tripeptid", label: "Tripeptid", formulaHint: "2 Peptidbindungen (Grenzfall)" },

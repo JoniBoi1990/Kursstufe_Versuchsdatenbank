@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="data/kh_nachweise.js"></script>
   <script defer src="data/proteine_nachweise.js"></script>
+  <script defer src="data/molecule_structures.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -68,6 +69,7 @@
               <button id="reset-btn" type="button" class="ghost-btn">Neuer Ansatz</button>
             </div>
             <div id="temp-control-container" class="temp-control"></div>
+            <div id="lab-procedure-container" class="lab-procedure-container"></div>
           </div>
 
           <div id="vessel-stage" class="vessel-stage"></div>
@@ -94,5 +96,19 @@
       </div>
     </footer>
   </div>
+
+  <dialog id="molecule-modal" class="molecule-modal" closedby="any" aria-labelledby="molecule-modal-title">
+    <div class="molecule-modal-header">
+      <div class="molecule-modal-heading">
+        <span id="molecule-modal-kicker" class="molecule-modal-kicker"></span>
+        <h1 id="molecule-modal-title">Molekülstrukturen</h1>
+      </div>
+      <form method="dialog">
+        <button id="molecule-modal-close" type="submit" class="ghost-btn modal-close-btn" aria-label="Molekülansicht schließen" autofocus>✕ Schließen</button>
+      </form>
+    </div>
+    <div id="molecule-modal-samples" class="molecule-modal-samples" role="group" aria-label="Probe in der Strukturansicht wechseln"></div>
+    <div id="molecule-modal-body" class="molecule-modal-body"></div>
+  </dialog>
 </body>
 </html>

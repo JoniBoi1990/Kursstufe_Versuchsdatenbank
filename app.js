@@ -238,6 +238,7 @@
       lfAllOpen: store.get(STORAGE_KEYS.lfOpen, "false") === "true",
       theme: store.get(STORAGE_KEYS.theme, "auto"),
       lab: createLabState(orderedExperiments[0]),
+      modalSampleId: null,
       doneIds: doneSet
     };
 
@@ -255,6 +256,7 @@
       reagentBtn: targetDoc.getElementById("reagent-btn"),
       resetBtn: targetDoc.getElementById("reset-btn"),
       tempContainer: targetDoc.getElementById("temp-control-container"),
+      labProcedureContainer: targetDoc.getElementById("lab-procedure-container"),
       vesselStage: targetDoc.getElementById("vessel-stage"),
       labObservation: targetDoc.getElementById("lab-observation"),
       summaryCard: targetDoc.getElementById("summary-card"),
@@ -265,7 +267,13 @@
       pathProgressBar: targetDoc.getElementById("path-progress-bar"),
       markDoneBtn: targetDoc.getElementById("mark-done-btn"),
       prevExpBtn: targetDoc.getElementById("prev-exp-btn"),
-      nextExpBtn: targetDoc.getElementById("next-exp-btn")
+      nextExpBtn: targetDoc.getElementById("next-exp-btn"),
+      moleculeModal: targetDoc.getElementById("molecule-modal"),
+      moleculeModalKicker: targetDoc.getElementById("molecule-modal-kicker"),
+      moleculeModalTitle: targetDoc.getElementById("molecule-modal-title"),
+      moleculeModalSamples: targetDoc.getElementById("molecule-modal-samples"),
+      moleculeModalBody: targetDoc.getElementById("molecule-modal-body"),
+      moleculeModalClose: targetDoc.getElementById("molecule-modal-close")
     };
 
     function getCurrentExperiment() {
@@ -428,6 +436,32 @@
         }
       }
 
+      if (el.labProcedureContainer) {
+        const proc = exp.labConfig && exp.labConfig.labProcedure;
+        if (proc) {
+          const volumesHtml = (proc.volumes || [])
+            .map((v) => `<li>${escapeHtml(v)}</li>`)
+            .join("");
+          const stepsHtml = (proc.steps || [])
+            .map((s) => `<li>${escapeHtml(s)}</li>`)
+            .join("");
+          const tipsHtml = (proc.troubleshooting || [])
+            .map((t) => `<li><strong>${escapeHtml(t.label)}:</strong> ${escapeHtml(t.text)}</li>`)
+            .join("");
+          el.labProcedureContainer.innerHTML = `<details class="lab-procedure-box">
+            <summary><span class="lab-proc-badge">Labor</span> ${escapeHtml(proc.title || "Labor-Durchführung: Mengen & Praxishinweise")}</summary>
+            <div class="lab-procedure-content">
+              ${volumesHtml ? `<div class="lab-proc-section"><span class="lab-proc-heading">Mengen &amp; Ansätze</span><ul>${volumesHtml}</ul></div>` : ""}
+              ${stepsHtml ? `<div class="lab-proc-section"><span class="lab-proc-heading">Schrittfolge im Labor</span><ol>${stepsHtml}</ol></div>` : ""}
+              ${tipsHtml ? `<div class="lab-proc-section lab-proc-tips"><span class="lab-proc-heading">Praxishinweise &amp; typische Fehlerquellen</span><ul>${tipsHtml}</ul></div>` : ""}
+              ${proc.safety ? `<p class="lab-proc-safety"><strong>Sicherheit &amp; Entsorgung:</strong> ${escapeHtml(proc.safety)}</p>` : ""}
+            </div>
+          </details>`;
+        } else {
+          el.labProcedureContainer.innerHTML = "";
+        }
+      }
+
       if (el.summaryCard) {
         el.summaryCard.innerHTML = `
           <div class="summary-row"><span class="summary-key">Nachgewiesen:</span><span>${escapeHtml(exp.summaryCard.target)}</span></div>
@@ -443,7 +477,10 @@
           )
           .join("");
         el.particleStage.innerHTML = `<h3>${escapeHtml(exp.particleModel.title)}</h3>
-          <div class="particle-svg-slot"></div>
+          <button type="button" class="particle-trigger" data-open-molecules aria-haspopup="dialog" aria-label="Molekülstrukturdarstellungen im Pop-up öffnen">
+            <span class="particle-svg-slot"></span>
+            <span class="particle-trigger-cta">🔍 Molekülstrukturen ansehen · <strong class="particle-trigger-sample"></strong></span>
+          </button>
           <div class="legend-row">${legendHtml}</div>`;
       }
 
@@ -522,12 +559,21 @@
 
         if (el.particleStage) {
           const svgMarkup = exp.particleModel.renderSvg(state.lab.sampleId, { ...state.lab, outcome });
+          const activeSample =
+            exp.labConfig.samples.find((s) => s.id === state.lab.sampleId) || exp.labConfig.samples[0];
           const slot =
             typeof el.particleStage.querySelector === "function"
               ? el.particleStage.querySelector(".particle-svg-slot")
               : null;
+          const sampleLabelEl =
+            typeof el.particleStage.querySelector === "function"
+              ? el.particleStage.querySelector(".particle-trigger-sample")
+              : null;
           if (slot) {
             slot.innerHTML = svgMarkup;
+            if (sampleLabelEl && activeSample) {
+              sampleLabelEl.textContent = activeSample.label;
+            }
           } else {
             const legendHtml = (exp.particleModel.legend || [])
               .map(
@@ -536,7 +582,10 @@
               )
               .join("");
             el.particleStage.innerHTML = `<h3>${escapeHtml(exp.particleModel.title)}</h3>
-              <div class="particle-svg-slot">${svgMarkup}</div>
+              <button type="button" class="particle-trigger" data-open-molecules aria-haspopup="dialog" aria-label="Molekülstrukturdarstellungen im Pop-up öffnen">
+                <span class="particle-svg-slot">${svgMarkup}</span>
+                <span class="particle-trigger-cta">🔍 Molekülstrukturen ansehen · <strong class="particle-trigger-sample">${escapeHtml(activeSample ? activeSample.label : "")}</strong></span>
+              </button>
               <div class="legend-row">${legendHtml}</div>`;
           }
         }
@@ -587,6 +636,102 @@
 
     function saveDoneIds() {
       store.set(STORAGE_KEYS.done, JSON.stringify(Array.from(state.doneIds)));
+    }
+
+    let supportsDisplayTransition;
+    function canTransitionDisplay() {
+      if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+      if (
+        typeof root.CSS?.supports !== "function" ||
+        !root.CSS.supports("transition-behavior", "allow-discrete") ||
+        !targetDoc.body ||
+        typeof targetDoc.createElement !== "function" ||
+        typeof root.getComputedStyle !== "function"
+      ) {
+        return false;
+      }
+      const probe = targetDoc.createElement("div");
+      probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
+      targetDoc.body.appendChild(probe);
+      root.getComputedStyle(probe).display;
+      probe.style.display = "none";
+      supportsDisplayTransition = root.getComputedStyle(probe).display === "block";
+      probe.remove();
+      return supportsDisplayTransition;
+    }
+
+    function supportsTopLayerExit() {
+      return (
+        typeof root.CSS?.supports === "function" &&
+        root.CSS.supports("overlay", "auto") &&
+        canTransitionDisplay()
+      );
+    }
+
+    async function closeTopLayer(dialog) {
+      if (!dialog) return;
+      if (typeof dialog.getAnimations === "function" && !supportsTopLayerExit()) {
+        dialog.setAttribute("data-closing", "");
+        const animations = dialog.getAnimations({ subtree: true });
+        if (animations.length > 0) {
+          await Promise.race([
+            Promise.allSettled(animations.map((a) => a.finished)),
+            new Promise((r) => setTimeout(r, 2000))
+          ]);
+        }
+        if (typeof dialog.hasAttribute === "function" && !dialog.hasAttribute("data-closing")) return;
+        if (typeof dialog.removeAttribute === "function") dialog.removeAttribute("data-closing");
+      }
+      if (typeof dialog.close === "function") {
+        dialog.close();
+      } else {
+        dialog.open = false;
+      }
+    }
+
+    function renderMoleculeModalContent(exp, sampleId) {
+      const api = root.MOLECULE_STRUCTURES;
+      if (!el.moleculeModal || !api || typeof api.getMoleculeModalContent !== "function") return;
+      state.modalSampleId = sampleId;
+      const content = api.getMoleculeModalContent(exp.id, sampleId, state.lab);
+      if (el.moleculeModalKicker) el.moleculeModalKicker.textContent = content.kicker || exp.title;
+      if (el.moleculeModalTitle) el.moleculeModalTitle.textContent = content.title || "Molekülstrukturen";
+      if (el.moleculeModalSamples) {
+        el.moleculeModalSamples.innerHTML = exp.labConfig.samples
+          .map((s) => {
+            const active = s.id === sampleId;
+            return `<button type="button" class="modal-sample-btn${active ? " is-active" : ""}" data-modal-sample-id="${escapeHtml(s.id)}" aria-pressed="${active}">
+              ${escapeHtml(s.label)}
+            </button>`;
+          })
+          .join("");
+      }
+      if (el.moleculeModalBody) {
+        const cardsHtml = (content.cards || [])
+          .map((card) => {
+            const connectorHtml = card.connector
+              ? `<div class="molecule-connector" aria-hidden="true">${escapeHtml(card.connector)}</div>`
+              : "";
+            return `<article class="molecule-card">
+                <div class="molecule-card-head">
+                  <span class="molecule-step">${escapeHtml(card.step)}</span>
+                  <span class="molecule-badge">${escapeHtml(card.badge)}</span>
+                </div>
+                <h2 class="molecule-card-title">${escapeHtml(card.name)}</h2>
+                <div class="molecule-svg-frame">${card.svg}</div>
+                <p class="molecule-caption">${escapeHtml(card.caption)}</p>
+              </article>${connectorHtml}`;
+          })
+          .join("");
+        el.moleculeModalBody.innerHTML = `
+          <p class="molecule-intro">${escapeHtml(content.intro)}</p>
+          <div class="molecule-flow">${cardsHtml}</div>
+          ${content.takeaway ? `<p class="molecule-takeaway"><strong>Merke:</strong> ${escapeHtml(content.takeaway)}</p>` : ""}
+        `;
+        if (typeof el.moleculeModalBody.scrollTop === "number") {
+          el.moleculeModalBody.scrollTop = 0;
+        }
+      }
     }
 
     const controller = {
@@ -666,6 +811,25 @@
         state.theme = currentlyDark ? "light" : "dark";
         store.set(STORAGE_KEYS.theme, state.theme);
         applyTheme();
+      },
+      openMoleculeModal(sampleIdOverride) {
+        if (!el.moleculeModal) return;
+        const exp = getCurrentExperiment();
+        const targetSample = sampleIdOverride || state.lab.sampleId;
+        renderMoleculeModalContent(exp, targetSample);
+        if (typeof el.moleculeModal.removeAttribute === "function") {
+          el.moleculeModal.removeAttribute("data-closing");
+        }
+        if (!el.moleculeModal.open) {
+          if (typeof el.moleculeModal.showModal === "function") {
+            el.moleculeModal.showModal();
+          } else {
+            el.moleculeModal.open = true;
+          }
+        }
+      },
+      closeMoleculeModal() {
+        return closeTopLayer(el.moleculeModal);
       }
     };
 
@@ -719,6 +883,60 @@
         if (!btn) return;
         controller.toggleHeat();
       });
+    }
+
+    if (el.particleStage) {
+      el.particleStage.addEventListener("click", (event) => {
+        const trigger = event.target.closest && event.target.closest("[data-open-molecules]");
+        if (!trigger) return;
+        controller.openMoleculeModal();
+      });
+    }
+
+    if (el.moleculeModalSamples) {
+      el.moleculeModalSamples.addEventListener("click", (event) => {
+        const btn = event.target.closest && event.target.closest("[data-modal-sample-id]");
+        if (!btn) return;
+        renderMoleculeModalContent(getCurrentExperiment(), btn.getAttribute("data-modal-sample-id"));
+      });
+    }
+
+    if (el.moleculeModal) {
+      el.moleculeModal.addEventListener("close", () => {
+        el.moleculeModal.returnValue = "";
+      });
+
+      el.moleculeModal.addEventListener("cancel", (event) => {
+        if (!supportsTopLayerExit()) {
+          event.preventDefault();
+          closeTopLayer(el.moleculeModal);
+        }
+      });
+
+      if (el.moleculeModalClose) {
+        el.moleculeModalClose.addEventListener("click", (event) => {
+          if (!supportsTopLayerExit()) {
+            event.preventDefault();
+            closeTopLayer(el.moleculeModal);
+          }
+        });
+      }
+
+      if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
+        const isOutside = (event) => {
+          const r = el.moleculeModal.getBoundingClientRect();
+          return event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        el.moleculeModal.addEventListener("pointerdown", (event) => {
+          pressedOutside = isOutside(event);
+        });
+        el.moleculeModal.addEventListener("pointerup", (event) => {
+          if (pressedOutside && isOutside(event)) {
+            closeTopLayer(el.moleculeModal);
+          }
+        });
+      }
     }
 
     // Native <details> toggle does not bubble, so capture at document level (modern-web-guidance: accordion)

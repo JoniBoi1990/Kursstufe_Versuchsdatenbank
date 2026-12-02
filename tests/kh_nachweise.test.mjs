@@ -79,8 +79,41 @@ test("Benedict and Tollens require reagent before heat and distinguish reducing 
   assert.equal(benedict.labConfig.getOutcome("saccharose", { reagentAdded: true, heated: true }).statusBadge, "negative");
   assert.equal(benedict.labConfig.getOutcome("staerke", { reagentAdded: true, heated: true }).statusBadge, "negative");
   assert.equal(tollens.labConfig.getOutcome("saccharose", { reagentAdded: true, heated: true }).statusBadge, "negative");
+  assert.equal(tollens.labConfig.getOutcome("staerke", { reagentAdded: true, heated: true }).statusBadge, "negative");
+
+  // Harmonization: identical sample list & Halbacetal/Endiol/Vollacetal representation in Benedict and Tollens
+  assert.deepEqual(
+    Array.from(benedict.labConfig.samples, (s) => s.id),
+    Array.from(tollens.labConfig.samples, (s) => s.id)
+  );
+  assert.deepEqual(
+    Array.from(tollens.labConfig.samples, (s) => s.id),
+    ["glucose", "fructose", "maltose", "saccharose", "staerke", "wasser"]
+  );
+
+  for (const sampleId of ["glucose", "maltose"]) {
+    const tSvg = tollens.particleModel.renderSvg(sampleId, { reagentAdded: true, heated: true });
+    assert.match(tSvg, /Halbacetal/);
+  }
+  assert.match(tollens.particleModel.renderSvg("fructose", { reagentAdded: true, heated: true }), /Endiol/);
+  assert.match(tollens.particleModel.renderSvg("saccharose", { reagentAdded: true, heated: true }), /Vollacetal/);
+
   assert.match(benedict.lfSection.blocks.map((b) => b.html).join(" "), /Keto-Enol-Tautomerie/i);
-  assert.match(tollens.lfSection.blocks.map((b) => b.html).join(" "), /Ag\(NH<sub>3<\/sub>\)<sub>2<\/sub>/i);
+  const tollensLfHtml = tollens.lfSection.blocks.map((b) => b.html).join(" ");
+  assert.match(tollensLfHtml, /Ag\(NH<sub>3<\/sub>\)<sub>2<\/sub>/i);
+  assert.match(tollensLfHtml, /Halbacetal/i);
+  assert.match(tollensLfHtml, /Vollacetal/i);
+  assert.match(tollensLfHtml, /Keto-Enol-Tautomerie/i);
+
+  for (const exp of [benedict, tollens]) {
+    const proc = exp.labConfig.labProcedure;
+    assert.ok(proc && proc.volumes.length > 0 && proc.steps.length > 0 && proc.troubleshooting.length > 0 && proc.safety);
+  }
+  const benProcText = JSON.stringify(benedict.labConfig.labProcedure);
+  assert.match(benProcText, /2 mL/);
+  const tolProcText = JSON.stringify(tollens.labConfig.labProcedure);
+  assert.match(tolProcText, /tropfenweise/i);
+  assert.match(tolProcText, /Knallsilber|Säure|ansäuern/i);
 });
 
 test("Iod-Probe shows reversible thermal decolorization and hexagon-chain SVGs", () => {

@@ -207,6 +207,120 @@
     </svg>`;
   }
 
+  function drawArrow(x1, y, x2, color) {
+    const c = color || "currentColor";
+    return `<g>
+      <line x1="${x1}" y1="${y}" x2="${x2 - 8}" y2="${y}" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>
+      <polygon points="${x2 - 9},${y - 5} ${x2},${y} ${x2 - 9},${y + 5}" fill="${c}"/>
+    </g>`;
+  }
+
+  function drawPentagon(cx, cy, r, opts) {
+    const fill = (opts && opts.fill) || "#fef3c7";
+    const stroke = (opts && opts.stroke) || "#d97706";
+    const label = (opts && opts.label) || "";
+    const textFill = (opts && opts.textFill) || "#92400e";
+    const pts = [];
+    for (let i = 0; i < 5; i++) {
+      const angle = -Math.PI / 2 + (2 * Math.PI * i) / 5;
+      const x = (cx + r * Math.cos(angle)).toFixed(1);
+      const y = (cy + r * Math.sin(angle)).toFixed(1);
+      pts.push(`${x},${y}`);
+    }
+    return `<g>
+      <polygon points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="2" />
+      ${label ? `<text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="${textFill}">${label}</text>` : ""}
+    </g>`;
+  }
+
+  function renderReducingSugarParticleSvg(sampleId, state, variant) {
+    const ready = Boolean(state && state.reagentAdded && state.heated);
+    const isBenedict = variant === "benedict";
+
+    if (sampleId === "saccharose") {
+      return `<svg viewBox="0 0 360 175" class="particle-svg" role="img" aria-label="Saccharose als nicht-reduzierendes Vollacetal">
+        <rect x="4" y="4" width="352" height="167" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.14"/>
+        <text x="18" y="24" font-size="11.5" font-weight="700" fill="currentColor">Saccharose: α-1,β-2-Vollacetal (beide Ringe blockiert)</text>
+        ${drawHexagon(88, 82, 22, { fill: "#e0f2fe", stroke: "#0284c7", label: "Glc" })}
+        <line x1="110" y1="82" x2="148" y2="82" stroke="#dc2626" stroke-width="3"/>
+        ${drawPentagon(172, 82, 22, { fill: "#fef3c7", stroke: "#d97706", label: "Fru" })}
+        <text x="272" y="86" text-anchor="middle" font-size="12" font-weight="700" fill="#dc2626">✕ keine Ringöffnung</text>
+        <text x="180" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="${isBenedict ? "#1d6fd6" : "#475569"}">${isBenedict ? "Cu²⁺ bleibt unreduziert (Lösung bleibt blau)" : "[Ag(NH₃)₂]⁺ bleibt unreduziert (kein Silberspiegel)"}</text>
+      </svg>`;
+    }
+
+    if (sampleId === "staerke") {
+      return hexChainSvg("amylose", { reagentAdded: false, heated: false }).replace(
+        "α-1,4-Sechseck-Helix der Amylose (wartet auf Lugol-Zugabe)",
+        "Polysaccharid: verschwindend wenige Endgruppen → praktisch negativ"
+      );
+    }
+
+    const isPos = sampleId === "glucose" || sampleId === "fructose" || sampleId === "maltose";
+    if (!isPos) {
+      return `<svg viewBox="0 0 360 175" class="particle-svg" role="img" aria-label="Blindprobe Wasser: keine Aldehydgruppe">
+        <rect x="4" y="4" width="352" height="167" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.14"/>
+        <text x="180" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Blindprobe Wasser: keine Aldehydgruppe</text>
+        <text x="180" y="110" text-anchor="middle" font-size="11.5" fill="${isBenedict ? "#1d6fd6" : "#64748b"}">${isBenedict ? "Cu²⁺-Citrat-Komplex bleibt klar blau" : "[Ag(NH₃)₂]⁺ bleibt klar gelöst (kein Silberspiegel)"}</text>
+      </svg>`;
+    }
+
+    const heading =
+      sampleId === "fructose"
+        ? "Fructose ⇌ Endiol ⇌ Aldose (im Alkalischen)"
+        : "Halbacetal ⇌ offenkettiges Aldehyd";
+    const leftRing =
+      sampleId === "fructose"
+        ? drawPentagon(52, 78, 19, { fill: "#fef3c7", stroke: "#d97706", label: "Fru" })
+        : drawHexagon(52, 78, 18, {
+            fill: "#e0f2fe",
+            stroke: "#0284c7",
+            label: sampleId === "maltose" ? "Mal" : "Glc"
+          });
+
+    const arrowColor = isBenedict ? (ready ? "#c84624" : "#1d6fd6") : ready ? "#334155" : "#64748b";
+    const boxFill = isBenedict ? (ready ? "#fee2e2" : "#dbeafe") : ready ? "#cbd5e1" : "#f1f5f9";
+    const boxStroke = isBenedict ? (ready ? "#c84624" : "#1d6fd6") : "#475569";
+    const mainTextFill = isBenedict ? (ready ? "#991b1b" : "#1e40af") : "#0f172a";
+    const topProductText = isBenedict
+      ? ready
+        ? "Cu₂O↓ (rot)"
+        : "2 Cu²⁺ (blau)"
+      : ready
+        ? "2 Ag↓ (Spiegel)"
+        : "2 [Ag(NH₃)₂]⁺";
+    const subProductText = isBenedict
+      ? ready
+        ? "+ R–COO⁻"
+        : "wartet auf 80 °C"
+      : ready
+        ? "+ R–COO⁻ + 4 NH₃"
+        : "wartet auf 80 °C";
+    const footerText = isBenedict
+      ? ready
+        ? "Cu²⁺ → Cu⁺ reduziert (ziegelrotes Cu₂O↓)"
+        : "Wärmezufuhr (80 °C) aktiviert die Redoxreaktion"
+      : ready
+        ? "Ag⁺ → Ag⁰ reduziert (Silberspiegel an Glaswand)"
+        : "Wärmezufuhr (80 °C) aktiviert die Redoxreaktion";
+    const footerColor = isBenedict ? (ready ? "#c84624" : "#1d6fd6") : "#334155";
+
+    return `<svg viewBox="0 0 360 175" class="particle-svg" role="img" aria-label="${isBenedict ? "Benedict" : "Tollens"} Redoxreaktion auf Teilchenebene">
+      <rect x="4" y="4" width="352" height="167" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.14"/>
+      <text x="18" y="24" font-size="11.5" font-weight="700" fill="currentColor">${heading}</text>
+      ${leftRing}
+      <text x="84" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">⇌</text>
+      <rect x="98" y="58" width="78" height="40" rx="8" fill="#ecfeff" stroke="#0f766e" stroke-width="1.8"/>
+      <text x="137" y="82" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">R–CHO</text>
+      ${drawArrow(180, 78, 224, arrowColor)}
+      <text x="202" y="68" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">2 e⁻</text>
+      <rect x="228" y="48" width="118" height="60" rx="10" fill="${boxFill}" stroke="${boxStroke}" stroke-width="2"/>
+      <text x="287" y="72" text-anchor="middle" font-size="11.5" font-weight="700" fill="${mainTextFill}">${topProductText}</text>
+      <text x="287" y="92" text-anchor="middle" font-size="10" fill="#334155">${subProductText}</text>
+      <text x="180" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="${footerColor}">${footerText}</text>
+    </svg>`;
+  }
+
   const db = ensureDatabase(root);
 
   const godExperiment = {
@@ -228,6 +342,29 @@
       reagentActionLabel: "GOD-Teststreifen eintauchen",
       supportsHeating: false,
       heatingHint: "Enzymreaktion läuft bei Raumtemperatur (20 °C) ab.",
+      labProcedure: {
+        title: "Labor-Durchführung: Mengen & Praxishinweise",
+        volumes: [
+          "ca. 1–2 mL Probenlösung im kleinen Becherglas oder auf der Tüpfelplatte",
+          "1 GOD-Teststreifen"
+        ],
+        steps: [
+          "Teststreifen kurz (ca. 1–2 s) in die Probenlösung eintauchen, sodass das Testfeld vollständig benetzt ist.",
+          "Überschüssige Flüssigkeit am Gefäßrand abstreifen (nicht abwischen).",
+          "Ca. 30–60 s bei Raumtemperatur (ca. 20 °C) abwarten und Farbton mit der Farbskala abgleichen."
+        ],
+        troubleshooting: [
+          {
+            label: "Testfeld nicht berühren",
+            text: "Enzyme und Chromogen auf dem Pad nicht mit den Fingern anfassen und Streifen nicht abwischen."
+          },
+          {
+            label: "Ablesezeit einhalten",
+            text: "Zu spätes Ablesen kann durch Luftfeuchte oder Verunreinigungen leicht nachdunkeln."
+          }
+        ],
+        safety: "Schutzbrille tragen. Gebrauchte Teststreifen im Hausmüll entsorgen."
+      },
       samples: [
         { id: "glucose", label: "D-Glucose", formulaHint: "Aldohexose" },
         { id: "fructose", label: "D-Fructose", formulaHint: "Ketohexose" },
@@ -290,14 +427,13 @@
           <text x="58" y="84" text-anchor="middle" font-size="12" font-weight="700" fill="#134e4a">GOD</text>
           ${isPos
             ? `${drawHexagon(142, 76, 17, { fill: "#bae6fd", stroke: "#0284c7", label: "β-Glc" })}
-               <path d="M168,76 H214" stroke="#0f766e" stroke-width="2.5" marker-end="url(#god-arrow)"/>
+               ${drawArrow(168, 76, 215, "#0f766e")}
                <rect x="220" y="48" width="122" height="58" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
                <text x="281" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="#14532d">Enzymreaktion aktiv</text>
                <text x="281" y="90" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0e6b58">→ grüner Farbstoff</text>`
             : `<rect x="132" y="56" width="88" height="40" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
                <text x="176" y="80" text-anchor="middle" font-size="10.5" font-weight="700" fill="#991b1b">${negLabels[sampleId] || sampleId}</text>
                <text x="250" y="82" font-size="18" font-weight="800" fill="#dc2626">✕ blockiert</text>`}
-          <defs><marker id="god-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker></defs>
           ${badge}
         </svg>`;
       }
@@ -326,7 +462,7 @@
     level: "BF + LF",
     learningPathOrder: 2,
     summaryCard: {
-      target: "Reduzierende Zucker (freie bzw. über Ringöffnung zugängliche Aldehydgruppe)",
+      target: "Reduzierende Zucker (freie bzw. über Halbacetal-Ringöffnung zugängliche Aldehydgruppe)",
       reagent: "Benedict-Reagenz (alkalische Cu²⁺-Citrat-Lösung) + Wasserbad (80 °C)",
       positiveSignal: "Blaufärbung verblasst, ziegelroter Niederschlag von Kupfer(I)-oxid (Cu₂O↓)"
     },
@@ -336,6 +472,29 @@
       reagentActionLabel: "Benedict-Reagenz zugeben",
       supportsHeating: true,
       heatingHint: "Ohne Wärme keine Reaktion: Wasserbad (80 °C) zuschalten.",
+      labProcedure: {
+        title: "Labor-Durchführung: Mengen & Praxishinweise",
+        volumes: [
+          "ca. 2 mL Probenlösung (ca. 1–2 %ige Zuckerlösung)",
+          "ca. 2 mL Benedict-Reagenz (Mischungsverhältnis ca. 1 : 1) im Reagenzglas"
+        ],
+        steps: [
+          "Probenlösung und Benedict-Reagenz im Reagenzglas vorlegen und gründlich durchschütteln bzw. umschwenken.",
+          "Ansatz für 2–5 min in ein heißes Wasserbad (ca. 80 °C) stellen (alternativ sehr vorsichtig über dem Brenner erwärmen).",
+          "Farbverlauf der zunächst tiefblauen Lösung bis zur Bildung des Niederschlags beobachten."
+        ],
+        troubleshooting: [
+          {
+            label: "Farbverlauf statt sofort ziegelrot",
+            text: "Bei geringer Zuckerkonzentration verfärbt sich die Lösung schrittweise von blau über grün, gelb und orange bis ziegelrot (Cu₂O↓) – ausreichend lange im Wasserbad lassen."
+          },
+          {
+            label: "Siedeverzug vermeiden",
+            text: "Im Unterricht bevorzugt das Wasserbad statt der offenen Brennerflamme nutzen und die Reagenzglasöffnung niemals auf Personen richten."
+          }
+        ],
+        safety: "Schutzbrille tragen (alkalisches, kupferhaltiges Reagenz; heißes Wasserbad). Kupferhaltige Reste (Cu²⁺/Cu₂O) im Schwermetall-Sammelbehälter entsorgen."
+      },
       samples: [
         { id: "glucose", label: "D-Glucose", formulaHint: "Aldohexose" },
         { id: "fructose", label: "D-Fructose", formulaHint: "Ketohexose" },
@@ -388,51 +547,14 @@
       }
     },
     particleModel: {
-      title: "Teilchenebene: Halbacetal-Öffnung & Elektronenübergang",
+      title: "Teilchenebene: Halbacetal-Öffnung & Elektronenübergang auf Cu²⁺",
       legend: [
+        { color: "#0f766e", label: "Halbacetal / Aldehyd → Carboxylat" },
         { color: "#1d6fd6", label: "Cu²⁺ (+II, blau)" },
-        { color: "#c84624", label: "Cu₂O (+I, ziegelrot)" },
-        { color: "#0f766e", label: "Aldehyd → Carboxylat" }
+        { color: "#c84624", label: "Cu₂O (+I, ziegelrot)" }
       ],
       renderSvg(sampleId, state) {
-        const ready = Boolean(state && state.reagentAdded && state.heated);
-        if (sampleId === "saccharose") {
-          return `<svg viewBox="0 0 360 175" class="particle-svg" role="img" aria-label="Saccharose als nicht-reduzierendes Vollacetal">
-            <rect x="4" y="4" width="352" height="167" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.14"/>
-            <text x="18" y="24" font-size="11.5" font-weight="700" fill="currentColor">Saccharose: α-1,β-2-Vollacetal (beide Ringe blockiert)</text>
-            ${drawHexagon(92, 82, 22, { fill: "#e0f2fe", stroke: "#0284c7", label: "Glc" })}
-            <line x1="114" y1="82" x2="152" y2="82" stroke="#dc2626" stroke-width="3"/>
-            <polygon points="154,66 190,66 200,90 172,106 144,90" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-            <text x="172" y="90" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">Fru</text>
-            <text x="268" y="86" text-anchor="middle" font-size="12" font-weight="700" fill="#dc2626">✕ keine Ringöffnung</text>
-            <text x="180" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#1d6fd6">Cu²⁺ bleibt unreduziert (Lösung bleibt blau)</text>
-          </svg>`;
-        }
-        if (sampleId === "staerke") {
-          return hexChainSvg("amylose", { reagentAdded: false, heated: false }).replace(
-            "α-1,4-Sechseck-Helix der Amylose (wartet auf Lugol-Zugabe)",
-            "Polysaccharid: verschwindend wenige Endgruppen → praktisch negativ"
-          );
-        }
-        const isPos = sampleId === "glucose" || sampleId === "fructose" || sampleId === "maltose";
-        return `<svg viewBox="0 0 360 175" class="particle-svg" role="img" aria-label="Benedict Redoxreaktion auf Teilchenebene">
-          <rect x="4" y="4" width="352" height="167" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.14"/>
-          ${isPos
-            ? `<text x="18" y="24" font-size="11.5" font-weight="700" fill="currentColor">${sampleId === "fructose" ? "Fructose ⇌ Endiol ⇌ Aldose" : "Halbacetal ⇌ offenkettiges Aldehyd"}</text>
-               ${drawHexagon(58, 78, 18, { fill: "#e0f2fe", stroke: "#0284c7", label: sampleId === "maltose" ? "Mal" : "Ring" })}
-               <text x="90" y="82" font-size="13" font-weight="700" fill="currentColor">⇌</text>
-               <rect x="108" y="58" width="84" height="40" rx="8" fill="#ecfeff" stroke="#0f766e" stroke-width="1.8"/>
-               <text x="150" y="82" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">R–CHO</text>
-               <path d="M196,78 H234" stroke="${ready ? "#c84624" : "#1d6fd6"}" stroke-width="2.5" marker-end="url(#ben-arrow)"/>
-               <text x="215" y="68" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">2 e⁻</text>
-               <rect x="240" y="48" width="102" height="60" rx="10" fill="${ready ? "#fee2e2" : "#dbeafe"}" stroke="${ready ? "#c84624" : "#1d6fd6"}" stroke-width="2"/>
-               <text x="291" y="72" text-anchor="middle" font-size="11.5" font-weight="700" fill="${ready ? "#991b1b" : "#1e40af"}">${ready ? "Cu₂O↓ (rot)" : "2 Cu²⁺ (blau)"}</text>
-               <text x="291" y="92" text-anchor="middle" font-size="10.5" fill="currentColor">+ R–COO⁻</text>
-               <text x="180" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="${ready ? "#c84624" : "#1d6fd6"}">${ready ? "Cu²⁺ → Cu⁺ reduziert (ziegelrotes Cu₂O↓)" : "Wärmezufuhr (80 °C) aktiviert die Redoxreaktion"}</text>`
-            : `<text x="180" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Blindprobe Wasser: keine Aldehydgruppe</text>
-               <text x="180" y="112" text-anchor="middle" font-size="11.5" fill="#1d6fd6">Cu²⁺-Citrat-Komplex bleibt klar blau</text>`}
-          <defs><marker id="ben-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
-        </svg>`;
+        return renderReducingSugarParticleSvg(sampleId, state, "benedict");
       }
     },
     lfSection: {
@@ -463,7 +585,7 @@
     level: "BF + LF",
     learningPathOrder: 3,
     summaryCard: {
-      target: "Reduzierende Zucker / Aldehydgruppen (offenkettiges Gleichgewicht)",
+      target: "Reduzierende Zucker (freie bzw. über Halbacetal-Ringöffnung zugängliche Aldehydgruppe)",
       reagent: "Ammoniakalische AgNO₃-Lösung (enthält [Ag(NH₃)₂]⁺ und OH⁻) + Wasserbad (80 °C)",
       positiveSignal: "Elementares Silber (Ag↓) scheidet sich als metallischer Silberspiegel ab"
     },
@@ -473,11 +595,37 @@
       reagentActionLabel: "Tollens-Reagenz zugeben",
       supportsHeating: true,
       heatingHint: "Im warmen Wasserbad (80 °C) entsteht der Silberspiegel.",
+      labProcedure: {
+        title: "Labor-Durchführung: Mengen & Praxishinweise",
+        volumes: [
+          "ca. 2 mL Silbernitrat-Lösung (AgNO₃, c ≈ 0,1 mol/L) in einem sauberen, fettfreien Reagenzglas",
+          "1–2 Tropfen verdünnte Natronlauge (NaOH, c ≈ 1–2 mol/L)",
+          "verdünnte Ammoniak-Lösung (NH₃, c ≈ 2 mol/L) – nur tropfenweise bis zum klaren Lösen",
+          "ca. 1–2 mL Probenlösung (ca. 1–2 %ige Zuckerlösung)"
+        ],
+        steps: [
+          "AgNO₃-Lösung im absolut sauberen Reagenzglas vorlegen und 1–2 Tropfen NaOH zugeben: Es fällt ein brauner Niederschlag von Ag₂O aus.",
+          "Verdünnte NH₃-Lösung tropfenweise unter Schwenken zugeben, bis sich der braune Niederschlag gerade eben wieder klar als [Ag(NH₃)₂]⁺ löst.",
+          "Probenlösung zugeben, kurz umschwenken und das Reagenzglas ruhig für 2–5 min ins warme Wasserbad (ca. 60–80 °C) stellen – während der Spiegelbildung nicht mehr schütteln!"
+        ],
+        troubleshooting: [
+          {
+            label: "Schwarzer Niederschlag statt Silberspiegel",
+            text: "Starkes Schütteln während des Erwärmens, zu hohe Temperatur oder ein nicht fettfreies Reagenzglas führen dazu, dass Silber als schwarzes Pulver statt als glänzender Spiegel ausfällt."
+          },
+          {
+            label: "Ammoniak-Überschuss vermeiden",
+            text: "NH₃-Lösung exakt nur bis zum gerade klaren Auflösen des braunen Ag₂O-Niederschlags zugeben – ein starker Überschuss hemmt die Reaktion."
+          }
+        ],
+        safety: "Schutzbrille und Handschuhe tragen (ätzende NaOH/NH₃; AgNO₃ verursacht dunkle Flecken). Wichtig: Ansatz direkt nach Versuchsende mit verdünnter Säure (z. B. verd. HNO₃ oder Essigsäure) ansäuern und im Schwermetallbehälter entsorgen – niemals eintrocknen oder stehen lassen (Gefahr explosiver Silberverbindungen wie Knallsilber!)."
+      },
       samples: [
         { id: "glucose", label: "D-Glucose", formulaHint: "Aldohexose" },
         { id: "fructose", label: "D-Fructose", formulaHint: "Ketohexose" },
         { id: "maltose", label: "Maltose", formulaHint: "α-1,4-Disaccharid" },
         { id: "saccharose", label: "Saccharose", formulaHint: "Vollacetal" },
+        { id: "staerke", label: "Stärke", formulaHint: "Polysaccharid" },
         { id: "wasser", label: "Wasser", formulaHint: "Blindprobe" }
       ],
       getOutcome(sampleId, { reagentAdded, heated }) {
@@ -525,43 +673,30 @@
       }
     },
     particleModel: {
-      title: "Teilchenebene: Reduktion von Ag⁺ zum Silberspiegel",
+      title: "Teilchenebene: Halbacetal-Öffnung & Elektronenübergang auf Ag⁺",
       legend: [
+        { color: "#0f766e", label: "Halbacetal / Aldehyd → Carboxylat" },
         { color: "#64748b", label: "Ag⁺ (+I) / [Ag(NH₃)₂]⁺" },
-        { color: "#94a3b8", label: "Ag⁰ (Silberspiegel)" },
-        { color: "#0f766e", label: "Aldehyd → Carboxylat" }
+        { color: "#94a3b8", label: "Ag⁰ (Silberspiegel)" }
       ],
       renderSvg(sampleId, state) {
-        const ready = Boolean(state && state.reagentAdded && state.heated);
-        const isPos = sampleId === "glucose" || sampleId === "fructose" || sampleId === "maltose";
-        return `<svg viewBox="0 0 360 175" class="particle-svg" role="img" aria-label="Redoxreaktion der Tollens-Probe">
-          <rect x="4" y="4" width="352" height="167" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.14"/>
-          ${isPos
-            ? `<text x="18" y="24" font-size="11.5" font-weight="700" fill="currentColor">Elektronenübergang von R–CHO auf Ag⁺</text>
-               <rect x="24" y="54" width="96" height="44" rx="8" fill="#ecfeff" stroke="#0f766e" stroke-width="1.8"/>
-               <text x="72" y="80" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">R–CHO</text>
-               <path d="M126,76 H178" stroke="#475569" stroke-width="2.5" marker-end="url(#tol-arrow)"/>
-               <text x="152" y="66" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">2 e⁻</text>
-               <rect x="186" y="48" width="150" height="58" rx="10" fill="${ready ? "#cbd5e1" : "#f1f5f9"}" stroke="#475569" stroke-width="2"/>
-               <text x="261" y="72" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">${ready ? "2 Ag↓ (Silberspiegel)" : "2 [Ag(NH₃)₂]⁺"}</text>
-               <text x="261" y="92" text-anchor="middle" font-size="10.5" fill="#334155">${ready ? "+ R–COO⁻ + 4 NH₃" : "wird durch OH⁻ + Wärme aktiv"}</text>
-               <text x="180" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${ready ? "Silberatome lagern sich spiegelnd an der Glaswand ab" : "Wasserbad (80 °C) aktivieren"}</text>`
-            : `<text x="180" y="78" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">${sampleId === "saccharose" ? "Saccharose (Vollacetal): keine freie Aldehydgruppe" : "Blindprobe Wasser: kein Reduktionsmittel"}</text>
-               <text x="180" y="110" text-anchor="middle" font-size="11.5" fill="#64748b">[Ag(NH₃)₂]⁺ bleibt gelöst (kein Silberspiegel)</text>`}
-          <defs><marker id="tol-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
-        </svg>`;
+        return renderReducingSugarParticleSvg(sampleId, state, "tollens");
       }
     },
     lfSection: {
-      title: "LF-Vertiefung: Koordinative Bindung im Diamminsilber(I)-Komplex & Redox-OZ",
+      title: "LF-Vertiefung: Halbacetal-Gleichgewicht, Diamminsilber(I)-Komplex & Redox-OZ",
       blocks: [
-        {
-          heading: "Komplexchemie: Warum [Ag(NH₃)₂]⁺ statt freier Ag⁺-Ionen?",
-          html: "<p>Im stark alkalischen Milieu würden freie Ag<sup>+</sup>-Ionen sofort als braunes Ag<sub>2</sub>O ausfallen. Ammoniak-Moleküle wirken mit ihrem freien Elektronenpaar am Stickstoff als <strong>Elektronenpaardonatoren (Liganden)</strong> gegenüber dem zentralen Ag<sup>+</sup>-Ion (<strong>Elektronenpaarakzeptor</strong>):</p><p class=\"chem-eq\">[H<sub>3</sub>N: → Ag<sup>+</sup> ← :NH<sub>3</sub>]<sup>+</sup> &nbsp;(linearer Diamminsilber(I)-Komplex, koordinative Bindung)</p>"
-        },
         {
           heading: "Redox-Teilgleichungen mit Oxidationszahlen",
           html: "<ul><li><strong>Oxidation (C1: +I → +III):</strong> R–CHO + 3 OH<sup>−</sup> → R–COO<sup>−</sup> + 2 H<sub>2</sub>O + 2 e<sup>−</sup></li><li><strong>Reduktion (Ag: +I → 0):</strong> 2 [Ag(NH<sub>3</sub>)<sub>2</sub>]<sup>+</sup> + 2 e<sup>−</sup> → 2 Ag↓ + 4 NH<sub>3</sub></li><li><strong>Gesamt:</strong> R–CHO + 2 [Ag(NH<sub>3</sub>)<sub>2</sub>]<sup>+</sup> + 3 OH<sup>−</sup> → R–COO<sup>−</sup> + 2 Ag↓ + 4 NH<sub>3</sub> + 2 H<sub>2</sub>O</li></ul>"
+        },
+        {
+          heading: "Halbacetal-Öffnung, Maltose vs. Saccharose & Keto-Enol-Tautomerie",
+          html: "<p>Die Tollens-Probe weist exakt dieselbe Stoffgruppe nach wie die Benedict-Probe (<strong>reduzierende Zucker</strong> über das Halbacetal ⇌ Aldehyd-Gleichgewicht):</p><ul><li><strong>Maltose:</strong> Durch die α-1,4-Verknüpfung bleibt am zweiten Sechsring ein freies <strong>Halbacetal</strong> → Ringöffnung möglich → positiv.</li><li><strong>Saccharose:</strong> Beide anomeren C-Atome (C1 und C2) sind im α-1,β-2-<strong>Vollacetal</strong> blockiert → keine Ringöffnung → negativ.</li><li><strong>D-Fructose:</strong> Lagert sich im stark alkalischen Tollens-Milieu über <strong>Keto-Enol-Tautomerie</strong> (Endiol-Zwischenstufe) teilweise in Aldosen um → positiv.</li><li><strong>Stärke:</strong> Verschwindend wenige freie Halbacetal-Endgruppen pro Makromolekül → praktisch negativ.</li></ul>"
+        },
+        {
+          heading: "Komplexchemie: Warum [Ag(NH₃)₂]⁺ statt freier Ag⁺-Ionen?",
+          html: "<p>Im stark alkalischen Milieu würden freie Ag<sup>+</sup>-Ionen sofort als braunes Ag<sub>2</sub>O ausfallen. Ammoniak-Moleküle wirken mit ihrem freien Elektronenpaar am Stickstoff als <strong>Elektronenpaardonatoren (Liganden)</strong> gegenüber dem zentralen Ag<sup>+</sup>-Ion (<strong>Elektronenpaarakzeptor</strong>):</p><p class=\"chem-eq\">[H<sub>3</sub>N: → Ag<sup>+</sup> ← :NH<sub>3</sub>]<sup>+</sup> &nbsp;(linearer Diamminsilber(I)-Komplex, koordinative Bindung)</p>"
         }
       ]
     }
@@ -586,6 +721,25 @@
       reagentActionLabel: "Lugolsche Lösung zugeben",
       supportsHeating: true,
       heatingHint: "Thermische Reversibilität: bei 80 °C entfärbt sich die Helix, bei 20 °C färbt sie sich erneut.",
+      labProcedure: {
+        title: "Labor-Durchführung: Mengen & Praxishinweise",
+        volumes: [
+          "ca. 2–3 mL Probenlösung (bzw. Stärkesuspension)",
+          "2–3 Tropfen verdünnte Lugolsche Lösung (I₂/KI-Lösung)"
+        ],
+        steps: [
+          "Probenlösung bei Raumtemperatur (ca. 20 °C) im Reagenzglas vorlegen.",
+          "2–3 Tropfen Lugolsche Lösung zugeben und kurz umschwenken.",
+          "Für die thermische Reversibilität den blauen Ansatz im Wasserbad auf ca. 80 °C erwärmen (Entfärbung) und anschließend unter kaltem Leitungswasser wieder abkühlen."
+        ],
+        troubleshooting: [
+          {
+            label: "Zu viel Lugolsche Lösung",
+            text: "Ein großer Überschuss überdeckt mit seiner dunkelbraunen Eigenfarbe schwächere Farbunterschiede (z. B. rotviolettes Amylopektin vs. tiefblaue Amylose)."
+          }
+        ],
+        safety: "Schutzbrille tragen; Iod-Lösung färbt Haut und Kleidung stark braun."
+      },
       samples: [
         { id: "amylose", label: "Stärke (Amylose)", formulaHint: "α-1,4-Sechseck-Helix" },
         { id: "amylopektin", label: "Amylopektin / Glykogen", formulaHint: "α-1,4 + α-1,6 verästelt" },

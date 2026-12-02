@@ -53,6 +53,11 @@ test("Ninhydrin detects only free α-amino acids (Glycin) and stays negative for
   assert.match(dipeptidSvg, /blockiert/i);
   assert.match(dipeptidSvg, /kein Ruhemanns Purpur/i);
   assert.match(nin.particleModel.renderSvg("protein", { reagentAdded: true, heated: true, outcome: nin.labConfig.getOutcome("protein", { reagentAdded: true, heated: true }) }), /<svg[^>]*>/);
+
+  const ninProc = nin.labConfig.labProcedure;
+  assert.ok(ninProc && ninProc.volumes.length > 0 && ninProc.steps.length > 0 && ninProc.troubleshooting.length > 0 && ninProc.safety);
+  assert.match(JSON.stringify(ninProc), /2 mL/);
+  assert.match(JSON.stringify(ninProc), /80 °C/);
 });
 
 test("Biuret distinguishes Tripeptid/Protein (>=2 peptide bonds) from Dipeptid and Glycin", () => {
@@ -84,4 +89,12 @@ test("Biuret distinguishes Tripeptid/Protein (>=2 peptide bonds) from Dipeptid a
     }),
     /<svg[^>]*>/
   );
+
+  const biuProc = biu.labConfig.labProcedure;
+  assert.ok(biuProc && biuProc.volumes.length > 0 && biuProc.steps.length > 0 && biuProc.troubleshooting.length > 0 && biuProc.safety);
+  const biuProcText = JSON.stringify(biuProc);
+  assert.match(biuProcText, /Cu\(OH\)₂|Kupfer\(II\)-hydroxid/);
+  assert.match(biuProcText, /Natronlauge|NaOH/);
+  assert.match(biuProcText, /matschig|Niederschlag/i);
+  assert.match(biuProcText, /schütteln/i);
 });
