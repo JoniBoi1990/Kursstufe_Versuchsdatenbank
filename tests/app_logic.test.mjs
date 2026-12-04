@@ -53,27 +53,55 @@ test("renderVesselSvg depicts precipitates, silver mirrors, and test strips accu
   const { db, App } = loadAppBundle();
   const benedict = db.experiments.find((e) => e.id === "benedict-probe");
   const tollens = db.experiments.find((e) => e.id === "tollens-probe");
+  const biuret = db.experiments.find((e) => e.id === "biuret-probe");
   const god = db.experiments.find((e) => e.id === "god-test");
 
+  const benPendingSvg = App.renderVesselSvg(
+    "test-tube",
+    benedict.labConfig.getOutcome("glucose", { reagentAdded: true, heated: false }),
+    { experimentId: "benedict-probe", reagentAdded: true, heated: false }
+  );
+  const tolPendingSvg = App.renderVesselSvg(
+    "test-tube",
+    tollens.labConfig.getOutcome("glucose", { reagentAdded: true, heated: false }),
+    { experimentId: "tollens-probe", reagentAdded: true, heated: false }
+  );
+  const biuSvg = App.renderVesselSvg(
+    "test-tube",
+    biuret.labConfig.getOutcome("protein", { reagentAdded: true, heated: false }),
+    { experimentId: "biuret-probe", reagentAdded: true, heated: false }
+  );
   const benSvg = App.renderVesselSvg(
     "test-tube",
     benedict.labConfig.getOutcome("glucose", { reagentAdded: true, heated: true }),
-    { reagentAdded: true, heated: true }
+    { experimentId: "benedict-probe", reagentAdded: true, heated: true }
   );
   const tolSvg = App.renderVesselSvg(
     "test-tube",
     tollens.labConfig.getOutcome("glucose", { reagentAdded: true, heated: true }),
-    { reagentAdded: true, heated: true }
+    { experimentId: "tollens-probe", reagentAdded: true, heated: true }
   );
   const godSvg = App.renderVesselSvg(
     "test-strip",
     god.labConfig.getOutcome("glucose", { reagentAdded: true, heated: false }),
-    { reagentAdded: true, heated: false }
+    { experimentId: "god-test", reagentAdded: true, heated: false }
   );
+
+  assert.match(benPendingSvg, /class="reagent-drops"/);
+  assert.match(benPendingSvg, /meniscus-wave/);
+  assert.match(tolPendingSvg, /class="reagent-drops"/);
+  assert.match(tolPendingSvg, /meniscus-wave/);
+  assert.doesNotMatch(biuSvg, /reagent-drops/);
+  assert.doesNotMatch(biuSvg, /meniscus-wave/);
 
   assert.match(benSvg, /data-precipitate="true"/);
   assert.match(benSvg, /data-heated="true"/);
+  assert.match(benSvg, /is-benedict-pos/);
+  assert.match(benSvg, /precip-pile/);
+  assert.match(benSvg, /precip-grain/);
   assert.match(tolSvg, /data-mirror="true"/);
+  assert.match(tolSvg, /silver-mirror-layer/);
+  assert.match(tolSvg, /mirror-sheen/);
   assert.match(godSvg, /data-apparatus="test-strip"/);
 });
 

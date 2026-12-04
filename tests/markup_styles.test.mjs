@@ -84,4 +84,11 @@ test("style.css implements Modern Web Guidance for dark-mode, accordion, respons
   assert.match(css, /#f3effd/i);
   assert.match(css, /#5b3cc4/i);
   assert.match(css, /#231d3a/i);
+
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*no-preference\)/);
+  assert.match(css, /@keyframes\s+dropFall\b/);
+  assert.match(css, /@keyframes\s+benedictLiquidShift\b/);
+  assert.match(css, /@keyframes\s+precipPileGrow\b/);
+  assert.match(css, /@keyframes\s+precipSettle\b/);
+  assert.match(css, /@keyframes\s+mirrorRise\b/);
 });

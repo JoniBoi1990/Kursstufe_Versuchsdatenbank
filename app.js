@@ -153,21 +153,43 @@
       </svg>`;
     }
 
+    const expId = safeState.experimentId || "";
+    const statusBadge = safeOutcome.statusBadge || "idle";
     const liqColor = safeOutcome.liquidColor || "#e6f4fb";
     const liqOpacity = typeof safeOutcome.opacity === "number" ? safeOutcome.opacity : 0.45;
     const hasPrecipitate = Boolean(safeOutcome.precipitateColor);
     const hasMirror = Boolean(safeOutcome.mirrorEffect);
+    const isBenedict = expId === "benedict-probe" || (!expId && hasPrecipitate);
+    const isTollens = expId === "tollens-probe" || (!expId && hasMirror);
+    const enableVesselMotion = isBenedict || isTollens;
+    const isBenedictPos = isBenedict && hasPrecipitate && statusBadge === "positive";
+
+    const dropsLayer =
+      enableVesselMotion && reagentAdded && !heated && !hasPrecipitate && !hasMirror
+        ? `<g class="reagent-drops">
+             <circle cx="126" cy="36" r="3.4" class="reagent-drop drop-1" fill="${liqColor}" stroke="#64748b" stroke-opacity="0.35" stroke-width="0.8"/>
+             <circle cx="133" cy="30" r="2.8" class="reagent-drop drop-2" fill="${liqColor}" stroke="#64748b" stroke-opacity="0.35" stroke-width="0.8"/>
+             <circle cx="128" cy="26" r="2.5" class="reagent-drop drop-3" fill="${liqColor}" stroke="#64748b" stroke-opacity="0.35" stroke-width="0.8"/>
+           </g>`
+        : "";
 
     const mirrorLayer = hasMirror
-      ? `<path d="M98,94 V166 Q98,192 130,192 Q162,192 162,166 V94" fill="none" stroke="url(#silver-mirror)" stroke-width="8" stroke-linecap="round"/>`
+      ? `<g class="silver-mirror-layer">
+           <path d="M98,94 V166 Q98,192 130,192 Q162,192 162,166 V94" fill="none" stroke="url(#silver-mirror)" stroke-width="8" stroke-linecap="round"/>
+           <path d="M104,104 V162 Q104,182 118,186" class="mirror-sheen" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>
+         </g>`
       : "";
 
     const precipitateLayer = hasPrecipitate
-      ? `<g>
-           <path d="M99,169 Q130,178 161,169 L160,174 Q130,193 100,174 Z" fill="${safeOutcome.precipitateColor}"/>
+      ? `<g class="precipitate-layer">
+           <path d="M99,169 Q130,178 161,169 L160,174 Q130,193 100,174 Z" class="precip-pile" fill="${safeOutcome.precipitateColor}"/>
            <circle cx="116" cy="175" r="3" fill="#9a2e14"/>
            <circle cx="132" cy="180" r="3.5" fill="#9a2e14"/>
            <circle cx="145" cy="174" r="2.8" fill="#9a2e14"/>
+           <circle cx="114" cy="172" r="2.2" class="precip-grain grain-1" fill="#c84624"/>
+           <circle cx="126" cy="176" r="2.5" class="precip-grain grain-2" fill="#9a2e14"/>
+           <circle cx="138" cy="174" r="2.1" class="precip-grain grain-3" fill="#c84624"/>
+           <circle cx="147" cy="173" r="2.4" class="precip-grain grain-4" fill="#9a2e14"/>
          </g>`
       : "";
 
@@ -196,8 +218,9 @@
         </linearGradient>
       </defs>
       ${heatLayer}
-      <path d="M96,98 V166 Q96,194 130,194 Q164,194 164,166 V98 Z" fill="${liqColor}" fill-opacity="${liqOpacity}"/>
-      <ellipse cx="130" cy="98" rx="34" ry="5" fill="${liqColor}" fill-opacity="${Math.min(1, liqOpacity + 0.15)}"/>
+      <path d="M96,98 V166 Q96,194 130,194 Q164,194 164,166 V98 Z" class="vessel-liquid${isBenedictPos ? " is-benedict-pos" : ""}" fill="${liqColor}" fill-opacity="${liqOpacity}"/>
+      <ellipse cx="130" cy="98" rx="34" ry="5" class="vessel-meniscus${enableVesselMotion && reagentAdded ? " meniscus-wave" : ""}${isBenedictPos ? " is-benedict-pos" : ""}" fill="${liqColor}" fill-opacity="${Math.min(1, liqOpacity + 0.15)}"/>
+      ${dropsLayer}
       ${precipitateLayer}
       ${mirrorLayer}
       <path d="M95,28 V166 Q95,195 130,195 Q165,195 165,166 V28" fill="url(#tube-shine)" stroke="#64748b" stroke-width="3"/>
