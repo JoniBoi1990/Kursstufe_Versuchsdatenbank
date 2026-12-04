@@ -42,111 +42,143 @@
   // ---------- HAWORTH PYRANOSE / FURANOSE ----------
 
   function svgGlucopyranose(mode) {
-    // mode: "beta" | "alpha-beta" | "single-in-iod"
+    // mode: "beta" | "alpha-beta" | "iod"
     const isEq = mode === "alpha-beta";
-    const c1Top = isEq ? "OH / H" : "OH";
-    const c1Bot = isEq ? "H / OH" : "H";
-    const c1Color = C.accent;
+    const isIod = mode === "iod";
+    const c1Top = isEq ? "OH / H" : mode === "beta" ? "OH" : "OH / H";
+    const c1Bot = isEq ? "H / OH" : mode === "beta" ? "H" : "H / OH";
+    const c1Color = isIod ? C.bond : C.accent;
+    const footer =
+      mode === "beta"
+        ? "β-OH an C1 (passt exakt in GOD)"
+        : isIod
+          ? "Einzelring · kein Helix-Hohlraum"
+          : "Halbacetal-OH an C1 (Ringöffnung möglich)";
 
     return svgWrap(
-      "0 0 265 198",
+      "0 0 276 202",
       "Haworth-Strukturformel von D-Glucopyranose",
       `
-        <circle cx="186" cy="70" r="24" fill="${c1Color}" fill-opacity="0.11" stroke="${c1Color}" stroke-width="1.5" stroke-dasharray="3 2"/>
+        ${isIod ? "" : `<circle cx="192" cy="70" r="24" fill="${c1Color}" fill-opacity="0.11" stroke="${c1Color}" stroke-width="1.5" stroke-dasharray="3 2"/>`}
         <!-- Ring bonds -->
-        ${bond(56, 98, 88, 56)}
-        ${bond(88, 56, 138, 56)}
-        ${bond(166, 68, 186, 98)}
-        ${bond(186, 98, 152, 140, { width: 2.8 })}
-        ${bond(88, 140, 152, 140, { width: 4.2 })}
-        ${bond(56, 98, 88, 140, { width: 2.8 })}
-        ${txt(152, 60, "O", { fill: C.o, size: 13 })}
+        ${bond(60, 98, 92, 56)}
+        ${bond(92, 56, 142, 56)}
+        ${bond(170, 68, 190, 98)}
+        ${bond(190, 98, 156, 140, { width: 2.8 })}
+        ${bond(92, 140, 156, 140, { width: 4.2 })}
+        ${bond(60, 98, 92, 140, { width: 2.8 })}
+        ${txt(156, 60, "O", { fill: C.o, size: 13 })}
 
         <!-- C5: CH2OH up, H down -->
-        ${bond(88, 56, 88, 30)}
-        ${txt(88, 22, "CH₂OH", { size: 11.5 })}
-        ${bond(88, 56, 88, 76)}
-        ${txt(88, 88, "H", { size: 11, fill: C.muted })}
+        ${bond(92, 56, 92, 30)}
+        ${txt(92, 22, "CH₂OH", { size: 11.5 })}
+        ${txt(128, 22, "C6", { size: 9.5, fill: C.muted })}
+        ${txt(74, 52, "C5", { size: 9.5, fill: C.muted })}
+        ${bond(92, 56, 92, 76)}
+        ${txt(92, 88, "H", { size: 11, fill: C.muted })}
 
         <!-- C4: H up, HO down -->
-        ${bond(56, 98, 56, 70)}
-        ${txt(56, 63, "H", { size: 11, fill: C.muted })}
-        ${bond(56, 98, 56, 126)}
-        ${txt(56, 139, "HO", { size: 12, fill: C.o })}
+        ${txt(40, 102, "C4", { size: 9.5, fill: C.muted })}
+        ${bond(60, 98, 60, 70)}
+        ${txt(60, 63, "H", { size: 11, fill: C.muted })}
+        ${bond(60, 98, 60, 126)}
+        ${txt(60, 139, "HO", { size: 12, fill: C.o })}
 
         <!-- C3: OH up, H down -->
-        ${bond(88, 140, 88, 118)}
-        ${txt(88, 112, "OH", { size: 12, fill: C.o })}
-        ${bond(88, 140, 88, 166)}
-        ${txt(88, 179, "H", { size: 11, fill: C.muted })}
+        ${txt(72, 152, "C3", { size: 9.5, fill: C.muted })}
+        ${bond(92, 140, 92, 118)}
+        ${txt(92, 112, "OH", { size: 12, fill: C.o })}
+        ${bond(92, 140, 92, 166)}
+        ${txt(92, 179, "H", { size: 11, fill: C.muted })}
 
         <!-- C2: H up, OH down -->
-        ${bond(152, 140, 152, 118)}
-        ${txt(152, 112, "H", { size: 11, fill: C.muted })}
-        ${bond(152, 140, 152, 166)}
-        ${txt(152, 179, "OH", { size: 12, fill: C.o })}
+        ${txt(174, 152, "C2", { size: 9.5, fill: C.muted })}
+        ${bond(156, 140, 156, 118)}
+        ${txt(156, 112, "H", { size: 11, fill: C.muted })}
+        ${bond(156, 140, 156, 166)}
+        ${txt(156, 179, "OH", { size: 12, fill: C.o })}
 
         <!-- C1 (anomeric) -->
-        ${bond(186, 98, 186, 68, { stroke: c1Color, width: 2.2 })}
-        ${txt(196, 60, c1Top, { size: 12, fill: c1Color })}
-        ${bond(186, 98, 186, 126)}
-        ${txt(194, 139, c1Bot, { size: 11, fill: C.muted })}
-        ${txt(214, 102, "C1", { size: 10, fill: c1Color })}
-        ${txt(186, 192, mode === "beta" ? "β-OH (nur diese passt in GOD)" : "Halbacetal-OH an C1", { size: 10, fill: c1Color })}
+        ${bond(190, 98, 190, 68, { stroke: c1Color, width: isIod ? 2 : 2.3 })}
+        ${txt(202, 60, c1Top, { size: 11.5, fill: isIod ? C.o : c1Color })}
+        ${bond(190, 98, 190, 126)}
+        ${txt(198, 139, c1Bot, { size: 11, fill: C.muted })}
+        ${txt(218, 102, "C1", { size: 10.5, fill: c1Color })}
+        ${txt(138, 195, footer, { size: 10, fill: isIod ? C.muted : c1Color })}
       `
     );
   }
 
-  function svgFructofuranose() {
+  function svgFructofuranose(mode) {
+    // mode: "reducing" | "god"
+    const isRed = mode !== "god";
+    const c2Color = isRed ? C.metal : C.o;
+    const footer = isRed
+      ? "Halbketal an C2 → Ringöffnung möglich"
+      : "Fünfring (Furanose) ≠ β-D-Glucopyranose";
+
     return svgWrap(
-      "0 0 265 198",
+      "0 0 276 202",
       "Haworth-Strukturformel von β-D-Fructofuranose",
       `
-        <circle cx="192" cy="56" r="22" fill="${C.metal}" fill-opacity="0.11" stroke="${C.metal}" stroke-width="1.5" stroke-dasharray="3 2"/>
+        ${isRed ? `<circle cx="194" cy="56" r="22" fill="${C.metal}" fill-opacity="0.11" stroke="${C.metal}" stroke-width="1.5" stroke-dasharray="3 2"/>` : ""}
         <!-- 5-ring -->
-        ${bond(72, 88, 116, 56)}
-        ${bond(142, 56, 186, 88)}
-        ${bond(186, 88, 162, 138, { width: 2.8 })}
-        ${bond(96, 138, 162, 138, { width: 4.2 })}
-        ${bond(72, 88, 96, 138, { width: 2.8 })}
-        ${txt(129, 54, "O", { fill: C.o, size: 13 })}
+        ${bond(74, 88, 118, 56)}
+        ${bond(144, 56, 188, 88)}
+        ${bond(188, 88, 164, 138, { width: 2.8 })}
+        ${bond(98, 138, 164, 138, { width: 4.2 })}
+        ${bond(74, 88, 98, 138, { width: 2.8 })}
+        ${txt(131, 54, "O", { fill: C.o, size: 13 })}
 
         <!-- C5 -->
-        ${bond(72, 88, 72, 58)}
-        ${txt(62, 49, "HOH₂C", { size: 11 })}
-        ${bond(72, 88, 72, 114)}
-        ${txt(72, 126, "H", { size: 11, fill: C.muted })}
+        ${txt(54, 92, "C5", { size: 9.5, fill: C.muted })}
+        ${bond(74, 88, 74, 58)}
+        ${txt(66, 49, "HOH₂C", { size: 11 })}
+        ${txt(40, 36, "C6", { size: 9.5, fill: C.muted })}
+        ${bond(74, 88, 74, 114)}
+        ${txt(74, 126, "H", { size: 11, fill: C.muted })}
 
         <!-- C4 -->
-        ${bond(96, 138, 96, 115)}
-        ${txt(96, 108, "H", { size: 11, fill: C.muted })}
-        ${bond(96, 138, 96, 165)}
-        ${txt(96, 178, "OH", { size: 12, fill: C.o })}
+        ${txt(78, 152, "C4", { size: 9.5, fill: C.muted })}
+        ${bond(98, 138, 98, 115)}
+        ${txt(98, 108, "H", { size: 11, fill: C.muted })}
+        ${bond(98, 138, 98, 165)}
+        ${txt(98, 178, "OH", { size: 12, fill: C.o })}
 
         <!-- C3 -->
-        ${bond(162, 138, 162, 115)}
-        ${txt(162, 108, "HO", { size: 12, fill: C.o })}
-        ${bond(162, 138, 162, 165)}
-        ${txt(162, 178, "H", { size: 11, fill: C.muted })}
+        ${txt(184, 152, "C3", { size: 9.5, fill: C.muted })}
+        ${bond(164, 138, 164, 115)}
+        ${txt(164, 108, "HO", { size: 12, fill: C.o })}
+        ${bond(164, 138, 164, 165)}
+        ${txt(164, 178, "H", { size: 11, fill: C.muted })}
 
         <!-- C2 (anomeric hemiketal) -->
-        ${bond(186, 88, 186, 58, { stroke: C.metal, width: 2.2 })}
-        ${txt(196, 50, "OH", { size: 12, fill: C.metal })}
-        ${bond(186, 88, 186, 118)}
-        ${txt(208, 129, "CH₂OH", { size: 11 })}
-        ${txt(214, 92, "C2", { size: 10, fill: C.metal })}
-        ${txt(175, 192, "Halbketal an C2", { size: 10, fill: C.metal })}
+        ${bond(188, 88, 188, 58, { stroke: c2Color, width: isRed ? 2.3 : 2 })}
+        ${txt(198, 50, "OH", { size: 12, fill: c2Color })}
+        ${bond(188, 88, 188, 118)}
+        ${txt(210, 129, "CH₂OH", { size: 11 })}
+        ${txt(244, 129, "C1", { size: 9.5, fill: C.muted })}
+        ${txt(214, 92, "C2", { size: 10.5, fill: isRed ? C.metal : C.muted })}
+        ${txt(138, 195, footer, { size: 10, fill: isRed ? C.metal : C.muted })}
       `
     );
   }
 
-  function svgMaltose() {
-    // Two alpha-1,4-linked D-glucopyranose rings; right C1' free Halbacetal
+  function svgMaltose(mode) {
+    // mode: "reducing" | "god"
+    const isRed = mode !== "god";
+    const bridgeColor = isRed ? C.accent : C.bond;
+    const footer = isRed
+      ? "C1′: freies Halbacetal → Ringöffnung"
+      : "Disaccharid (α-1,4): sterisch zu groß für GOD";
+
     return svgWrap(
-      "0 0 380 198",
-      "Haworth-Strukturformel von Maltose mit freiem Halbacetal an C1'",
+      "0 0 390 202",
+      isRed
+        ? "Haworth-Strukturformel von Maltose mit markierten Verknüpfungs- und Halbacetal-C-Atomen"
+        : "Haworth-Strukturformel von Maltose (α-1,4-Disaccharid)",
       `
-        <circle cx="332" cy="70" r="22" fill="${C.accent}" fill-opacity="0.12" stroke="${C.accent}" stroke-width="1.5" stroke-dasharray="3 2"/>
+        ${isRed ? `<circle cx="334" cy="70" r="22" fill="${C.accent}" fill-opacity="0.12" stroke="${C.accent}" stroke-width="1.5" stroke-dasharray="3 2"/>` : ""}
 
         <!-- Left Glc ring -->
         ${bond(28, 96, 52, 60)}
@@ -164,15 +196,17 @@
         ${txt(52, 108, "OH", { size: 10.5, fill: C.o })}
         ${bond(112, 132, 112, 154)}
         ${txt(112, 166, "OH", { size: 10.5, fill: C.o })}
+        ${txt(150, 92, "C1", { size: 10, fill: bridgeColor })}
 
         <!-- alpha-1,4 glycosidic link -->
-        ${bond(136, 96, 136, 122, { stroke: C.accent, width: 2.2 })}
-        ${bond(136, 122, 162, 122, { stroke: C.accent, width: 2.2 })}
+        ${bond(136, 96, 136, 122, { stroke: bridgeColor, width: 2.2 })}
+        ${bond(136, 122, 162, 122, { stroke: bridgeColor, width: 2.2 })}
         ${txt(174, 126, "O", { fill: C.o, size: 12.5 })}
-        ${bond(186, 122, 206, 96, { stroke: C.accent, width: 2.2 })}
-        ${txt(174, 146, "α-1,4", { size: 10, fill: C.accent })}
+        ${bond(186, 122, 206, 96, { stroke: bridgeColor, width: 2.2 })}
+        ${txt(174, 148, "α-1,4", { size: 10, fill: bridgeColor })}
 
         <!-- Right Glc ring -->
+        ${txt(194, 92, "C4′", { size: 10, fill: bridgeColor })}
         ${bond(206, 96, 230, 60)}
         ${bond(230, 60, 272, 60)}
         ${bond(296, 70, 314, 96)}
@@ -187,23 +221,102 @@
         ${bond(290, 132, 290, 154)}
         ${txt(290, 166, "OH", { size: 10.5, fill: C.o })}
 
-        <!-- Free C1' anomeric OH -->
-        ${bond(314, 96, 314, 68, { stroke: C.accent, width: 2.2 })}
-        ${txt(334, 66, "OH / H", { size: 11, fill: C.accent })}
+        <!-- C1' anomeric OH -->
+        ${bond(314, 96, 314, 68, { stroke: isRed ? C.accent : C.bond, width: isRed ? 2.3 : 2 })}
+        ${txt(334, 66, "OH / H", { size: 11, fill: isRed ? C.accent : C.o })}
         ${bond(314, 96, 314, 122)}
-        ${txt(322, 135, "H / OH", { size: 10, fill: C.muted })}
-        ${txt(298, 188, "C1′: freies Halbacetal → Ringöffnung", { size: 10, fill: C.accent })}
+        ${txt(324, 135, "H / OH", { size: 10, fill: C.muted })}
+        ${txt(342, 100, "C1′", { size: 10.5, fill: isRed ? C.accent : C.muted })}
+        ${txt(195, 193, footer, { size: 10.5, fill: isRed ? C.accent : C.muted })}
       `
     );
   }
 
-  function svgSaccharose() {
-    // alpha-D-Glucopyranose-(1->2)-beta-D-Fructofuranose (Vollacetal)
+  function svgOpenMaltose(isOxidized) {
+    // Left alpha-D-Glucopyranose linked alpha-1,4 to C4' of opened right Glucose unit (C1' at right)
+    const c1Color = isOxidized ? C.purple : C.accent;
+    const c1Tag = isOxidized ? "Carboxylat (+III)" : "Aldehyd (OZ +I)";
     return svgWrap(
-      "0 0 380 198",
-      "Haworth-Strukturformel von Saccharose (α-1,β-2-Vollacetal)",
+      "0 0 390 206",
+      isOxidized
+        ? "Oxidierte Maltose (Maltobionat) mit Carboxylatgruppe an C1′"
+        : "Geöffnete Maltose mit freier Aldehydgruppe an C1′",
       `
-        <rect x="132" y="102" width="102" height="44" rx="10" fill="${C.block}" fill-opacity="0.10" stroke="${C.block}" stroke-width="1.5" stroke-dasharray="3 2"/>
+        <rect x="282" y="54" width="90" height="86" rx="10" fill="${c1Color}" fill-opacity="0.11" stroke="${c1Color}" stroke-width="1.5"/>
+
+        <!-- Left Glc ring -->
+        ${bond(22, 102, 44, 66)}
+        ${bond(44, 66, 82, 66)}
+        ${bond(104, 76, 118, 102)}
+        ${bond(118, 102, 96, 136, { width: 2.5 })}
+        ${bond(44, 136, 96, 136, { width: 3.8 })}
+        ${bond(22, 102, 44, 136, { width: 2.5 })}
+        ${txt(92, 70, "O", { fill: C.o, size: 12 })}
+        ${bond(44, 66, 44, 42)}
+        ${txt(44, 34, "CH₂OH", { size: 10 })}
+        ${bond(22, 102, 22, 124)}
+        ${txt(20, 136, "HO", { size: 10.5, fill: C.o })}
+        ${bond(44, 136, 44, 117)}
+        ${txt(44, 112, "OH", { size: 10, fill: C.o })}
+        ${bond(96, 136, 96, 156)}
+        ${txt(96, 168, "OH", { size: 10, fill: C.o })}
+        ${txt(130, 96, "C1", { size: 10, fill: C.accent })}
+
+        <!-- alpha-1,4 link to C4' -->
+        ${bond(118, 102, 118, 126, { stroke: C.accent, width: 2.2 })}
+        ${bond(118, 126, 144, 126, { stroke: C.accent, width: 2.2 })}
+        ${txt(156, 130, "O", { fill: C.o, size: 12 })}
+        ${bond(168, 126, 190, 104, { stroke: C.accent, width: 2.2 })}
+        ${txt(156, 148, "α-1,4", { size: 9.5, fill: C.accent })}
+
+        <!-- Opened right Glucose chain: C6' - C5' - C4' - C3' - C2' - C1' -->
+        ${txt(176, 98, "C4′", { size: 10, fill: C.accent })}
+        ${bond(190, 104, 214, 68)}
+        ${bond(214, 68, 214, 36)}
+        ${txt(214, 26, "CH₂OH (C6′)", { size: 10 })}
+        ${txt(196, 66, "C5′", { size: 9.5, fill: C.muted })}
+        ${bond(214, 68, 242, 68)}
+        ${txt(258, 72, "OH", { size: 11, fill: C.o })}
+
+        ${bond(190, 104, 224, 136)}
+        ${txt(210, 148, "C3′", { size: 9.5, fill: C.muted })}
+        ${bond(224, 136, 224, 114)}
+        ${txt(224, 108, "OH", { size: 10.5, fill: C.o })}
+
+        ${bond(224, 136, 264, 136)}
+        ${txt(264, 124, "C2′", { size: 9.5, fill: C.muted })}
+        ${bond(264, 136, 264, 160)}
+        ${txt(264, 172, "OH", { size: 10.5, fill: C.o })}
+
+        ${bond(264, 136, 298, 102)}
+        ${txt(302, 106, "C1′", { size: 11, fill: c1Color })}
+        ${doubleBond(312, 94, 336, 76, -1.5, -2, { stroke: C.o })}
+        ${txt(348, 78, "O", { size: 12.5, fill: C.o })}
+        ${isOxidized
+          ? `${bond(312, 108, 336, 124, { stroke: C.o })}
+             ${txt(350, 128, "O⁻", { size: 12.5, fill: C.o })}`
+          : `${bond(298, 112, 298, 132, { stroke: C.accent })}
+             ${txt(298, 145, "H", { size: 11.5, fill: C.accent })}`}
+
+        ${txt(327, 46, c1Tag, { size: 10, fill: c1Color })}
+        ${txt(195, 195, isOxidized ? "C1′ gibt 2 e⁻ ab → Maltobionat (Carboxylat)" : "Ringöffnung am rechten Baustein legt –CHO an C1′ frei", { size: 10, fill: c1Color })}
+      `
+    );
+  }
+
+  function svgSaccharose(mode) {
+    // alpha-D-Glucopyranose-(1->2)-beta-D-Fructofuranose (flipped horizontally: C5' CH2OH points DOWN!)
+    const isRed = mode !== "god";
+    const bridgeColor = isRed ? C.block : C.bond;
+    const footer = isRed
+      ? "C1 & C2′ im α-1,β-2-Vollacetal blockiert (✕ Ringöffnung)"
+      : "Disaccharid (Glc–Fru): passt nicht ins aktive Zentrum";
+
+    return svgWrap(
+      "0 0 390 202",
+      "Haworth-Strukturformel von Saccharose mit markiertem C1 und C2′ im α-1,β-2-Vollacetal",
+      `
+        ${isRed ? `<rect x="120" y="100" width="124" height="44" rx="10" fill="${C.block}" fill-opacity="0.10" stroke="${C.block}" stroke-width="1.5" stroke-dasharray="3 2"/>` : ""}
 
         <!-- Left alpha-Glc -->
         ${bond(26, 96, 50, 60)}
@@ -221,15 +334,18 @@
         ${txt(50, 108, "OH", { size: 10.5, fill: C.o })}
         ${bond(110, 132, 110, 154)}
         ${txt(110, 166, "OH", { size: 10.5, fill: C.o })}
+        ${txt(148, 92, "C1", { size: 10.5, fill: bridgeColor })}
 
         <!-- Vollacetal C1-O-C2' bridge -->
-        ${bond(134, 96, 134, 124, { stroke: C.block, width: 2.5 })}
-        ${bond(134, 124, 170, 124, { stroke: C.block, width: 2.5 })}
-        ${txt(183, 128, "O", { fill: C.block, size: 13 })}
-        ${bond(196, 124, 232, 124, { stroke: C.block, width: 2.5 })}
-        ${bond(232, 124, 232, 92, { stroke: C.block, width: 2.5 })}
+        ${bond(134, 96, 134, 124, { stroke: bridgeColor, width: 2.5 })}
+        ${bond(134, 124, 170, 124, { stroke: bridgeColor, width: 2.5 })}
+        ${txt(183, 128, "O", { fill: isRed ? C.block : C.o, size: 13 })}
+        ${bond(196, 124, 232, 124, { stroke: bridgeColor, width: 2.5 })}
+        ${bond(232, 124, 232, 92, { stroke: bridgeColor, width: 2.5 })}
+        ${txt(183, 156, "α-1,β-2-Vollacetal", { size: 9.5, fill: bridgeColor })}
 
-        <!-- Right flipped beta-Fru (C2' on left) -->
+        <!-- Right flipped beta-Fru (C2' on left, C5' CH2OH DOWN!) -->
+        ${txt(214, 92, "C2′", { size: 10.5, fill: bridgeColor })}
         ${bond(232, 92, 270, 62)}
         ${bond(296, 62, 334, 92)}
         ${bond(334, 92, 314, 134, { width: 2.6 })}
@@ -237,20 +353,23 @@
         ${bond(232, 92, 252, 134, { width: 2.6 })}
         ${txt(283, 60, "O", { fill: C.o, size: 12.5 })}
 
-        <!-- C2' CH2OH up -->
+        <!-- C2': CH2OH (C1') UP -->
         ${bond(232, 92, 232, 62)}
         ${txt(226, 52, "HOH₂C", { size: 10.5 })}
-        <!-- C3' OH down -->
+        <!-- C3': OH DOWN -->
         ${bond(252, 134, 252, 156)}
         ${txt(252, 168, "OH", { size: 10.5, fill: C.o })}
-        <!-- C4' OH up -->
+        <!-- C4': OH UP -->
         ${bond(314, 134, 314, 114)}
         ${txt(314, 108, "OH", { size: 10.5, fill: C.o })}
-        <!-- C5' CH2OH up -->
-        ${bond(334, 92, 334, 62)}
-        ${txt(342, 52, "CH₂OH", { size: 10.5 })}
+        <!-- C5': H UP, CH2OH (C6') DOWN -->
+        ${bond(334, 92, 334, 68)}
+        ${txt(334, 60, "H", { size: 10.5, fill: C.muted })}
+        ${bond(334, 92, 334, 124)}
+        ${txt(344, 138, "CH₂OH", { size: 10.5 })}
+        ${txt(354, 96, "C5′", { size: 9.5, fill: C.muted })}
 
-        ${txt(184, 188, "α-1,β-2-Vollacetal: beide anomeren C blockiert (✕ Ringöffnung)", { size: 10, fill: C.block })}
+        ${txt(195, 193, footer, { size: 10, fill: isRed ? C.block : C.muted })}
       `
     );
   }
@@ -259,8 +378,8 @@
 
   function svgOpenGlucose() {
     return svgWrap(
-      "0 0 230 205",
-      "Offenkettige D-Glucose in Fischer-Projektion mit Aldehydgruppe",
+      "0 0 245 205",
+      "Offenkettige D-Glucose in Fischer-Projektion mit Aldehydgruppe an C1",
       `
         <rect x="64" y="8" width="102" height="36" rx="8" fill="${C.accent}" fill-opacity="0.12" stroke="${C.accent}" stroke-width="1.5"/>
         <!-- C1 Aldehyde -->
@@ -277,35 +396,39 @@
         ${bond(84, 60, 146, 60)}
         ${txt(74, 64, "H", { size: 11.5, fill: C.muted })}
         ${txt(159, 64, "OH", { size: 11.5, fill: C.o })}
+        ${txt(186, 64, "C2", { size: 9.5, fill: C.muted })}
 
         <!-- C3: HO - H -->
         ${bond(84, 88, 146, 88)}
         ${txt(71, 92, "HO", { size: 11.5, fill: C.o })}
         ${txt(156, 92, "H", { size: 11.5, fill: C.muted })}
+        ${txt(186, 92, "C3", { size: 9.5, fill: C.muted })}
 
         <!-- C4: H - OH -->
         ${bond(84, 116, 146, 116)}
         ${txt(74, 120, "H", { size: 11.5, fill: C.muted })}
         ${txt(159, 120, "OH", { size: 11.5, fill: C.o })}
+        ${txt(186, 120, "C4", { size: 9.5, fill: C.muted })}
 
         <!-- C5: H - OH -->
         ${bond(84, 144, 146, 144)}
         ${txt(74, 148, "H", { size: 11.5, fill: C.muted })}
         ${txt(159, 148, "OH", { size: 11.5, fill: C.o })}
+        ${txt(186, 148, "C5", { size: 9.5, fill: C.muted })}
 
         <!-- C6 -->
         ${txt(115, 186, "CH₂OH", { size: 12 })}
-        ${txt(196, 30, "Aldehyd", { size: 10, fill: C.accent })}
-        ${txt(196, 42, "OZ +I", { size: 10, fill: C.accent })}
+        ${txt(154, 186, "C6", { size: 9.5, fill: C.muted })}
+        ${txt(204, 26, "Aldehyd", { size: 10, fill: C.accent })}
+        ${txt(204, 38, "OZ +I", { size: 10, fill: C.accent })}
       `
     );
   }
 
   function svgGluconate(isAcid) {
     const label = isAcid ? "Gluconsäure" : "Carboxylat";
-    const oz = isAcid ? "C1: +III" : "C1: +III";
     return svgWrap(
-      "0 0 235 205",
+      "0 0 245 205",
       isAcid ? "D-Gluconsäure in Fischer-Projektion" : "D-Gluconat in Fischer-Projektion",
       `
         <rect x="60" y="8" width="112" height="36" rx="8" fill="${C.purple}" fill-opacity="0.10" stroke="${C.purple}" stroke-width="1.5"/>
@@ -319,32 +442,38 @@
         ${bond(84, 60, 146, 60)}
         ${txt(74, 64, "H", { size: 11.5, fill: C.muted })}
         ${txt(159, 64, "OH", { size: 11.5, fill: C.o })}
+        ${txt(186, 64, "C2", { size: 9.5, fill: C.muted })}
 
         ${bond(84, 88, 146, 88)}
         ${txt(71, 92, "HO", { size: 11.5, fill: C.o })}
         ${txt(156, 92, "H", { size: 11.5, fill: C.muted })}
+        ${txt(186, 92, "C3", { size: 9.5, fill: C.muted })}
 
         ${bond(84, 116, 146, 116)}
         ${txt(74, 120, "H", { size: 11.5, fill: C.muted })}
         ${txt(159, 120, "OH", { size: 11.5, fill: C.o })}
+        ${txt(186, 120, "C4", { size: 9.5, fill: C.muted })}
 
         ${bond(84, 144, 146, 144)}
         ${txt(74, 148, "H", { size: 11.5, fill: C.muted })}
         ${txt(159, 148, "OH", { size: 11.5, fill: C.o })}
+        ${txt(186, 148, "C5", { size: 9.5, fill: C.muted })}
 
         ${txt(115, 186, "CH₂OH", { size: 12 })}
-        ${txt(202, 28, label, { size: 10, fill: C.purple })}
-        ${txt(202, 40, oz, { size: 10, fill: C.purple })}
+        ${txt(154, 186, "C6", { size: 9.5, fill: C.muted })}
+        ${txt(208, 26, label, { size: 10, fill: C.purple })}
+        ${txt(208, 38, "C1: +III", { size: 10, fill: C.purple })}
       `
     );
   }
 
   function svgOpenFructose() {
     return svgWrap(
-      "0 0 230 205",
+      "0 0 245 205",
       "Offenkettige D-Fructose in Fischer-Projektion (Ketohexose)",
       `
         ${txt(115, 24, "CH₂OH", { size: 11.5 })}
+        ${txt(154, 24, "C1", { size: 9.5, fill: C.muted })}
         ${bond(115, 30, 115, 172)}
 
         <rect x="78" y="42" width="90" height="32" rx="8" fill="${C.metal}" fill-opacity="0.12" stroke="${C.metal}" stroke-width="1.5"/>
@@ -355,26 +484,30 @@
         ${bond(84, 88, 146, 88)}
         ${txt(71, 92, "HO", { size: 11.5, fill: C.o })}
         ${txt(156, 92, "H", { size: 11.5, fill: C.muted })}
+        ${txt(186, 92, "C3", { size: 9.5, fill: C.muted })}
 
         ${bond(84, 116, 146, 116)}
         ${txt(74, 120, "H", { size: 11.5, fill: C.muted })}
         ${txt(159, 120, "OH", { size: 11.5, fill: C.o })}
+        ${txt(186, 120, "C4", { size: 9.5, fill: C.muted })}
 
         ${bond(84, 144, 146, 144)}
         ${txt(74, 148, "H", { size: 11.5, fill: C.muted })}
         ${txt(159, 148, "OH", { size: 11.5, fill: C.o })}
+        ${txt(186, 148, "C5", { size: 9.5, fill: C.muted })}
 
         ${txt(115, 186, "CH₂OH", { size: 12 })}
-        ${txt(196, 56, "Ketogruppe", { size: 10, fill: C.metal })}
-        ${txt(196, 68, "(C=O an C2)", { size: 9.5, fill: C.muted })}
+        ${txt(154, 186, "C6", { size: 9.5, fill: C.muted })}
+        ${txt(206, 54, "Ketogruppe", { size: 10, fill: C.metal })}
+        ${txt(206, 66, "(C=O an C2)", { size: 9.5, fill: C.muted })}
       `
     );
   }
 
   function svgEndiol() {
     return svgWrap(
-      "0 0 230 205",
-      "Endiol-Zwischenstufe der Keto-Enol-Tautomerie",
+      "0 0 245 205",
+      "Endiol-Zwischenstufe der Keto-Enol-Tautomerie zwischen C1 und C2",
       `
         <rect x="52" y="14" width="128" height="66" rx="10" fill="${C.accent}" fill-opacity="0.11" stroke="${C.accent}" stroke-width="1.5"/>
         <!-- C1=C2 double bond -->
@@ -394,65 +527,175 @@
         ${bond(84, 98, 146, 98)}
         ${txt(71, 102, "HO", { size: 11.5, fill: C.o })}
         ${txt(156, 102, "H", { size: 11.5, fill: C.muted })}
+        ${txt(186, 102, "C3", { size: 9.5, fill: C.muted })}
 
         ${bond(84, 124, 146, 124)}
         ${txt(74, 128, "H", { size: 11.5, fill: C.muted })}
         ${txt(159, 128, "OH", { size: 11.5, fill: C.o })}
+        ${txt(186, 128, "C4", { size: 9.5, fill: C.muted })}
 
         ${bond(84, 148, 146, 148)}
         ${txt(74, 152, "H", { size: 11.5, fill: C.muted })}
         ${txt(159, 152, "OH", { size: 11.5, fill: C.o })}
+        ${txt(186, 152, "C5", { size: 9.5, fill: C.muted })}
 
         ${txt(115, 186, "CH₂OH", { size: 12 })}
-        ${txt(202, 46, "Endiol", { size: 10.5, fill: C.accent })}
-        ${txt(202, 58, "C=C", { size: 10, fill: C.accent })}
+        ${txt(154, 186, "C6", { size: 9.5, fill: C.muted })}
+        ${txt(212, 44, "Endiol", { size: 10.5, fill: C.accent })}
+        ${txt(212, 56, "C1=C2", { size: 10, fill: C.accent })}
       `
     );
   }
 
   // ---------- POLYSACCHARIDE CHAINS ----------
 
-  function svgAmylose() {
+  function miniHex(cx, cy, r, fill, stroke, strokeWidth) {
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i;
+      pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`);
+    }
+    return `<polygon points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth || 1.6}"/>`;
+  }
+
+  function svgAmylose(mode) {
+    if (mode === "reducing") {
+      const leftHexes = [36, 62, 88, 114, 140, 166]
+        .map((x, idx) =>
+          (idx > 0 ? bond(x - 17, 46, x - 9, 46, { stroke: C.block, width: 1.5 }) : "") +
+          miniHex(x, 46, 9, "none", C.block, 1.5)
+        )
+        .join("");
+      const rightHexes = [212, 238, 264, 290, 316, 342, 368, 394]
+        .map((x, idx) =>
+          (idx > 0 ? bond(x - 17, 46, x - 9, 46, { stroke: C.block, width: 1.5 }) : "") +
+          miniHex(x, 46, 9, "none", C.block, 1.5)
+        )
+        .join("");
+
+      return svgWrap(
+        "0 0 480 238",
+        "Amylose-Kette: lange Polymerkette aus hunderten bis tausenden α-1,4-Vollacetalen und genau einem freien Halbacetal an C1 am Kettenende",
+        `
+          <!-- Top overview strip: full macromolecule scale -->
+          <rect x="14" y="8" width="452" height="58" rx="10" fill="${C.bond}" fill-opacity="0.03" stroke="${C.bond}" stroke-opacity="0.16"/>
+          ${txt(214, 24, "Lange Kette: n ≈ 300–1000 Vollacetal-Ringe (α-1,4)", { size: 10, fill: C.block })}
+          ${txt(434, 24, "1 Ende", { size: 10, fill: C.accent })}
+          ${leftHexes}
+          ${txt(189, 50, "…", { size: 14, fill: C.block })}
+          ${rightHexes}
+          ${bond(403, 46, 422, 46, { stroke: C.accent, width: 1.8 })}
+          ${miniHex(432, 46, 10, "rgba(15,118,110,0.16)", C.accent, 2.2)}
+
+          <!-- Bracket & caption pointing into structural zoom -->
+          ${txt(240, 80, "Ausschnitt des Kettenendes (Strukturformel):", { size: 9.5, fill: C.muted })}
+
+          <!-- Polymer repeat bracket [ ... ]_n -->
+          <path d="M 32,96 H 24 V 202 H 32" fill="none" stroke="${C.block}" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M 164,96 H 172 V 202 H 164" fill="none" stroke="${C.block}" stroke-width="2.2" stroke-linecap="round"/>
+          ${txt(181, 206, "n", { size: 12, fill: C.block })}
+
+          <!-- Incoming glycosidic bond inside bracket -->
+          ${bond(32, 148, 52, 148, { stroke: C.block })}
+          ${txt(42, 140, "C4", { size: 9.5, fill: C.block })}
+
+          <!-- Unit 1 (internal Vollacetal repeat unit) -->
+          ${bond(52, 148, 72, 114)}
+          ${bond(72, 114, 108, 114)}
+          ${bond(130, 124, 148, 148)}
+          ${bond(148, 148, 128, 180, { width: 2.5 })}
+          ${bond(72, 180, 128, 180, { width: 3.8 })}
+          ${bond(52, 148, 72, 180, { width: 2.5 })}
+          ${txt(119, 118, "O", { fill: C.o, size: 11.5 })}
+          ${bond(72, 114, 72, 92)}
+          ${txt(72, 86, "CH₂OH", { size: 9 })}
+          ${txt(159, 142, "C1", { size: 9.5, fill: C.block })}
+          ${txt(98, 214, "n ≈ 300–1000× Vollacetal", { size: 9.5, fill: C.block })}
+
+          <!-- alpha-1,4 Vollacetal link -->
+          ${bond(148, 148, 148, 174, { stroke: C.block })}
+          ${bond(148, 174, 178, 174, { stroke: C.block })}
+          ${txt(188, 178, "O", { fill: C.block, size: 11.5 })}
+          ${bond(198, 174, 218, 148, { stroke: C.block })}
+          ${txt(206, 140, "C4", { size: 9.5, fill: C.block })}
+
+          <!-- Unit 2 (terminal unit with free Halbacetal at C1) -->
+          ${bond(218, 148, 238, 114)}
+          ${bond(238, 114, 274, 114)}
+          ${bond(296, 124, 314, 148)}
+          ${bond(314, 148, 294, 180, { width: 2.5 })}
+          ${bond(238, 180, 294, 180, { width: 3.8 })}
+          ${bond(218, 148, 238, 180, { width: 2.5 })}
+          ${txt(285, 118, "O", { fill: C.o, size: 11.5 })}
+          ${bond(238, 114, 238, 92)}
+          ${txt(238, 86, "CH₂OH", { size: 9 })}
+
+          <!-- Free C1 Halbacetal at chain end -->
+          <circle cx="336" cy="122" r="23" fill="${C.accent}" fill-opacity="0.12" stroke="${C.accent}" stroke-width="1.5" stroke-dasharray="3 2"/>
+          ${bond(314, 148, 314, 120, { stroke: C.accent, width: 2.3 })}
+          ${txt(336, 118, "OH / H", { size: 11, fill: C.accent })}
+          ${bond(314, 148, 314, 174)}
+          ${txt(326, 188, "H / OH", { size: 10, fill: C.muted })}
+          ${txt(342, 152, "C1", { size: 10.5, fill: C.accent })}
+
+          <!-- Callout for single free hemiacetal -->
+          <rect x="372" y="114" width="96" height="60" rx="8" fill="${C.accent}" fill-opacity="0.09" stroke="${C.accent}" stroke-width="1.4"/>
+          ${txt(420, 134, "1× freies", { size: 10.5, fill: C.accent })}
+          ${txt(420, 148, "Halbacetal", { size: 10.5, fill: C.accent })}
+          ${txt(420, 162, "(Kettenende)", { size: 9.5, fill: C.muted })}
+
+          ${txt(240, 232, "Verhältnis ca. 1000 : 1 → Konzentration für positive Färbung viel zu gering", { size: 10, fill: C.muted })}
+        `
+      );
+    }
+
+    const linkColor = C.n;
+    const footer = "α-1,4-Verknüpfung (C1–O–C4) krümmt die Kette zur Helix";
     return svgWrap(
-      "0 0 380 198",
+      "0 0 390 198",
       "Ausschnitt einer α-1,4-glycosidisch verknüpften Amylose-Kette",
       `
+        ${txt(18, 100, "…", { size: 16, fill: linkColor })}
         <!-- Unit 1 -->
-        ${bond(20, 96, 40, 62)}
-        ${bond(40, 62, 76, 62)}
-        ${bond(98, 72, 114, 96)}
-        ${bond(114, 96, 94, 128, { width: 2.5 })}
-        ${bond(40, 128, 94, 128, { width: 3.8 })}
-        ${bond(20, 96, 40, 128, { width: 2.5 })}
-        ${txt(87, 66, "O", { fill: C.o, size: 11.5 })}
-        ${bond(40, 62, 40, 42)}
-        ${txt(40, 34, "CH₂OH", { size: 9.5 })}
+        ${bond(30, 96, 50, 62)}
+        ${bond(50, 62, 86, 62)}
+        ${bond(108, 72, 124, 96)}
+        ${bond(124, 96, 104, 128, { width: 2.5 })}
+        ${bond(50, 128, 104, 128, { width: 3.8 })}
+        ${bond(30, 96, 50, 128, { width: 2.5 })}
+        ${txt(97, 66, "O", { fill: C.o, size: 11.5 })}
+        ${bond(50, 62, 50, 42)}
+        ${txt(50, 34, "CH₂OH", { size: 9.5 })}
+        ${txt(138, 92, "C1", { size: 9.5, fill: linkColor })}
 
         <!-- alpha-1,4 link 1 -->
-        ${bond(114, 96, 114, 120, { stroke: C.n })}
-        ${bond(114, 120, 136, 120, { stroke: C.n })}
-        ${txt(146, 124, "O", { fill: C.o, size: 11.5 })}
-        ${bond(156, 120, 174, 96, { stroke: C.n })}
+        ${bond(124, 96, 124, 120, { stroke: linkColor })}
+        ${bond(124, 120, 146, 120, { stroke: linkColor })}
+        ${txt(156, 124, "O", { fill: C.o, size: 11.5 })}
+        ${bond(166, 120, 184, 96, { stroke: linkColor })}
+        ${txt(172, 92, "C4", { size: 9.5, fill: linkColor })}
 
         <!-- Unit 2 -->
-        ${bond(174, 96, 194, 62)}
-        ${bond(194, 62, 230, 62)}
-        ${bond(252, 72, 268, 96)}
-        ${bond(268, 96, 248, 128, { width: 2.5 })}
-        ${bond(194, 128, 248, 128, { width: 3.8 })}
-        ${bond(174, 96, 194, 128, { width: 2.5 })}
-        ${txt(241, 66, "O", { fill: C.o, size: 11.5 })}
-        ${bond(194, 62, 194, 42)}
-        ${txt(194, 34, "CH₂OH", { size: 9.5 })}
+        ${bond(184, 96, 204, 62)}
+        ${bond(204, 62, 240, 62)}
+        ${bond(262, 72, 278, 96)}
+        ${bond(278, 96, 258, 128, { width: 2.5 })}
+        ${bond(204, 128, 258, 128, { width: 3.8 })}
+        ${bond(184, 96, 204, 128, { width: 2.5 })}
+        ${txt(251, 66, "O", { fill: C.o, size: 11.5 })}
+        ${bond(204, 62, 204, 42)}
+        ${txt(204, 34, "CH₂OH", { size: 9.5 })}
+        ${txt(292, 92, "C1", { size: 9.5, fill: linkColor })}
 
         <!-- alpha-1,4 link 2 -->
-        ${bond(268, 96, 268, 120, { stroke: C.n })}
-        ${bond(268, 120, 290, 120, { stroke: C.n })}
-        ${txt(300, 124, "O", { fill: C.o, size: 11.5 })}
-        ${bond(310, 120, 328, 96, { stroke: C.n })}
-        ${txt(350, 100, "…", { size: 16, fill: C.n })}
+        ${bond(278, 96, 278, 120, { stroke: linkColor })}
+        ${bond(278, 120, 300, 120, { stroke: linkColor })}
+        ${txt(310, 124, "O", { fill: C.o, size: 11.5 })}
+        ${bond(320, 120, 338, 96, { stroke: linkColor })}
+        ${txt(326, 92, "C4", { size: 9.5, fill: linkColor })}
+        ${txt(358, 100, "…", { size: 16, fill: linkColor })}
 
-        ${txt(190, 172, "α-1,4-Verknüpfung krümmt die Kette zur Helix (6 Glc / Windung)", { size: 10.5, fill: C.n })}
+        ${txt(195, 174, footer, { size: 10.2, fill: linkColor })}
       `
     );
   }
@@ -470,12 +713,13 @@
         ${bond(158, 80, 208, 80, { width: 3.5 })}
         ${bond(140, 54, 158, 80, { width: 2.4 })}
         ${txt(202, 30, "O", { fill: C.o, size: 11 })}
+        ${txt(240, 56, "C1", { size: 9.5, fill: C.purple })}
 
         <!-- alpha-1,6 link down to C6 of lower ring -->
         ${bond(226, 54, 226, 86, { stroke: C.purple, width: 2.3 })}
         ${txt(226, 100, "O", { fill: C.purple, size: 11.5 })}
         ${bond(226, 104, 226, 122, { stroke: C.purple, width: 2.3 })}
-        ${txt(254, 96, "α-1,6-Abzweig", { size: 10, fill: C.purple })}
+        ${txt(274, 96, "α-1,6-Abzweig", { size: 10, fill: C.purple })}
 
         <!-- Lower main-chain ring 1 -->
         ${bond(46, 154, 66, 124)}
@@ -485,12 +729,14 @@
         ${bond(66, 182, 116, 182, { width: 3.5 })}
         ${bond(46, 154, 66, 182, { width: 2.4 })}
         ${txt(110, 128, "O", { fill: C.o, size: 11 })}
+        ${txt(148, 150, "C1", { size: 9.5, fill: C.n })}
 
         <!-- alpha-1,4 link -->
         ${bond(136, 154, 136, 174, { stroke: C.n })}
         ${bond(136, 174, 160, 174, { stroke: C.n })}
         ${txt(170, 178, "O", { fill: C.o, size: 11 })}
         ${bond(180, 174, 202, 154, { stroke: C.n })}
+        ${txt(190, 150, "C4", { size: 9.5, fill: C.n })}
 
         <!-- Lower main-chain ring 2 (C6 attached to branch) -->
         ${bond(202, 154, 226, 122)}
@@ -500,52 +746,61 @@
         ${bond(226, 182, 274, 182, { width: 3.5 })}
         ${bond(202, 154, 226, 182, { width: 2.4 })}
         ${txt(270, 126, "O", { fill: C.o, size: 11 })}
-        ${txt(206, 118, "CH₂", { size: 9.5, fill: C.purple })}
+        ${txt(202, 118, "CH₂ (C6)", { size: 9.5, fill: C.purple })}
         ${txt(322, 158, "…", { size: 15, fill: C.n })}
       `
     );
   }
 
   function svgCellulose() {
-    // beta-1,4-linked D-glucopyranose where ring 2 is flipped 180 deg
+    // beta-1,4-linked D-glucopyranose where ring 2 is flipped 180 deg around horizontal C4-C1 axis:
+    // C4 stays on LEFT, C1 stays on RIGHT; C5 is bottom-left with CH2OH DOWN; ring O is bottom-right; front C3-C2 edge is TOP.
     return svgWrap(
-      "0 0 380 198",
+      "0 0 390 202",
       "Ausschnitt aus Cellulose mit β-1,4-Verknüpfung (jeder 2. Baustein um 180° gedreht)",
       `
+        ${txt(16, 100, "…", { size: 16, fill: C.accent })}
         <!-- Ring 1 (normal) -->
-        ${bond(24, 96, 44, 62)}
-        ${bond(44, 62, 80, 62)}
-        ${bond(102, 72, 118, 96)}
-        ${bond(118, 96, 98, 128, { width: 2.5 })}
-        ${bond(44, 128, 98, 128, { width: 3.8 })}
-        ${bond(24, 96, 44, 128, { width: 2.5 })}
-        ${txt(91, 66, "O", { fill: C.o, size: 11.5 })}
-        ${bond(44, 62, 44, 40)}
-        ${txt(44, 32, "CH₂OH", { size: 9.5 })}
+        ${bond(28, 96, 48, 62)}
+        ${bond(48, 62, 84, 62)}
+        ${bond(106, 72, 122, 96)}
+        ${bond(122, 96, 102, 128, { width: 2.5 })}
+        ${bond(48, 128, 102, 128, { width: 3.8 })}
+        ${bond(28, 96, 48, 128, { width: 2.5 })}
+        ${txt(95, 66, "O", { fill: C.o, size: 11.5 })}
+        ${bond(48, 62, 48, 40)}
+        ${txt(48, 32, "CH₂OH", { size: 9.5 })}
+        ${txt(134, 92, "C1", { size: 9.5, fill: C.accent })}
 
-        <!-- beta-1,4 diagonal zig-zag up-to-down -->
-        ${bond(118, 96, 136, 84, { stroke: C.accent, width: 2.3 })}
-        ${txt(148, 86, "O", { fill: C.o, size: 12 })}
-        ${bond(160, 84, 178, 96, { stroke: C.accent, width: 2.3 })}
+        <!-- beta-1,4 link 1 -->
+        ${bond(122, 96, 122, 74, { stroke: C.accent, width: 2.3 })}
+        ${bond(122, 74, 142, 74, { stroke: C.accent, width: 2.3 })}
+        ${txt(152, 78, "O", { fill: C.o, size: 11.5 })}
+        ${bond(162, 74, 180, 96, { stroke: C.accent, width: 2.3 })}
+        ${txt(170, 106, "C4", { size: 9.5, fill: C.accent })}
 
-        <!-- Ring 2 (flipped 180 deg: O bottom-left, CH2OH down on right) -->
-        ${bond(178, 96, 198, 62, { width: 2.5 })}
-        ${bond(198, 62, 252, 62, { width: 3.8 })}
-        ${bond(252, 62, 272, 96, { width: 2.5 })}
-        ${bond(272, 96, 252, 128)}
-        ${bond(252, 128, 214, 128)}
-        ${bond(192, 118, 178, 96)}
-        ${txt(203, 132, "O", { fill: C.o, size: 11.5 })}
-        ${bond(252, 128, 252, 150)}
-        ${txt(252, 162, "CH₂OH", { size: 9.5 })}
+        <!-- Ring 2 (flipped 180 deg around C4-C1 axis: C5 bottom-left w/ CH2OH down, O bottom-right, C3-C2 top) -->
+        ${bond(180, 96, 200, 62, { width: 2.5 })}
+        ${bond(200, 62, 254, 62, { width: 3.8 })}
+        ${bond(254, 62, 274, 96, { width: 2.5 })}
+        ${bond(274, 96, 258, 118)}
+        ${bond(238, 128, 200, 128)}
+        ${bond(200, 128, 180, 96)}
+        ${txt(248, 132, "O", { fill: C.o, size: 11.5 })}
+        ${bond(200, 128, 200, 150)}
+        ${txt(200, 162, "CH₂OH", { size: 9.5 })}
+        ${txt(227, 99, "180°", { size: 9, fill: C.muted })}
+        ${txt(286, 92, "C1", { size: 9.5, fill: C.accent })}
 
         <!-- beta-1,4 link 2 -->
-        ${bond(272, 96, 290, 108, { stroke: C.accent, width: 2.3 })}
-        ${txt(302, 114, "O", { fill: C.o, size: 12 })}
-        ${bond(314, 108, 332, 96, { stroke: C.accent, width: 2.3 })}
-        ${txt(352, 100, "…", { size: 16, fill: C.accent })}
+        ${bond(274, 96, 274, 118, { stroke: C.accent, width: 2.3 })}
+        ${bond(274, 118, 294, 118, { stroke: C.accent, width: 2.3 })}
+        ${txt(304, 122, "O", { fill: C.o, size: 11.5 })}
+        ${bond(314, 118, 334, 96, { stroke: C.accent, width: 2.3 })}
+        ${txt(324, 92, "C4", { size: 9.5, fill: C.accent })}
+        ${txt(356, 100, "…", { size: 16, fill: C.accent })}
 
-        ${txt(190, 184, "β-1,4-Verknüpfung (180° gewendet) → gestrecktes Band statt Helix", { size: 10.5, fill: C.accent })}
+        ${txt(195, 188, "β-1,4-Verknüpfung (C1–O–C4, 180° gewendet) → gestrecktes Band", { size: 10.2, fill: C.accent })}
       `
     );
   }
@@ -559,10 +814,8 @@
       `
         <circle cx="110" cy="64" r="18" fill="${C.o}" fill-opacity="0.12" stroke="${C.o}" stroke-width="1.6"/>
         ${txt(110, 69, "O", { size: 16, fill: C.o })}
-        <!-- Lone pairs -->
         <circle cx="101" cy="40" r="2.2" fill="${C.o}"/><circle cx="108" cy="38" r="2.2" fill="${C.o}"/>
         <circle cx="117" cy="38" r="2.2" fill="${C.o}"/><circle cx="124" cy="40" r="2.2" fill="${C.o}"/>
-        <!-- O-H bonds ~104.5 deg -->
         ${bond(97, 76, 66, 114)}
         ${bond(123, 76, 154, 114)}
         ${txt(58, 128, "H", { size: 15 })}
@@ -593,30 +846,39 @@
   }
 
   function svgCitrateCu2() {
+    // True citrate structure: central C bonded to -OH (top), -COO- (bottom), and two -CH2-COO- arms
     return svgWrap(
-      "0 0 280 185",
-      "Cu²⁺-Citrat-Chelatkomplex (vereinfachte Strukturformel)",
+      "0 0 300 195",
+      "Cu²⁺-Citrat-Chelatkomplex (Citrat als dreizähniger Chelatligand)",
       `
-        <circle cx="140" cy="44" r="18" fill="${C.n}" fill-opacity="0.16" stroke="${C.n}" stroke-width="2"/>
-        ${txt(140, 49, "Cu²⁺", { size: 12.5, fill: C.n })}
+        <circle cx="150" cy="38" r="18" fill="${C.n}" fill-opacity="0.16" stroke="${C.n}" stroke-width="2"/>
+        ${txt(150, 43, "Cu²⁺", { size: 12.5, fill: C.n })}
 
-        <!-- Chelate dashed donor bonds -->
-        ${bond(124, 54, 92, 82, { stroke: C.n, dash: "4 3" })}
-        ${bond(140, 62, 140, 96, { stroke: C.n, dash: "4 3" })}
-        ${bond(156, 54, 188, 82, { stroke: C.n, dash: "4 3" })}
+        <!-- Coordinate donor bonds to Cu2+ -->
+        ${bond(133, 47, 86, 78, { stroke: C.n, dash: "4 3" })}
+        ${bond(150, 56, 150, 82, { stroke: C.n, dash: "4 3" })}
+        ${bond(167, 47, 214, 78, { stroke: C.n, dash: "4 3" })}
 
-        <!-- Citrate backbone -->
-        ${txt(84, 96, "⁻OOC", { size: 11, fill: C.o })}
-        ${bond(104, 102, 122, 120)}
-        ${txt(140, 110, "HO", { size: 11, fill: C.o })}
-        ${bond(140, 114, 140, 132)}
-        ${txt(140, 144, "C", { size: 12 })}
-        ${bond(122, 120, 134, 136)}
-        ${bond(146, 136, 160, 120)}
-        ${txt(196, 96, "COO⁻", { size: 11, fill: C.o })}
-        ${bond(160, 120, 178, 102)}
-        ${bond(140, 148, 140, 166)}
-        ${txt(140, 178, "CH₂–COO⁻", { size: 10.5, fill: C.o })}
+        <!-- Central C with OH (top) and COO- (bottom) -->
+        ${txt(150, 96, "HO", { size: 11, fill: C.o })}
+        ${bond(150, 100, 150, 118)}
+        ${txt(150, 132, "C", { size: 12.5 })}
+        ${bond(150, 136, 150, 154)}
+        ${txt(150, 166, "COO⁻", { size: 11, fill: C.o })}
+
+        <!-- Left -CH2-COO- arm -->
+        ${bond(140, 128, 110, 128)}
+        ${txt(94, 132, "CH₂", { size: 10.5 })}
+        ${bond(84, 120, 74, 98)}
+        ${txt(68, 92, "⁻OOC", { size: 11, fill: C.o })}
+
+        <!-- Right -CH2-COO- arm -->
+        ${bond(160, 128, 190, 128)}
+        ${txt(206, 132, "CH₂", { size: 10.5 })}
+        ${bond(216, 120, 226, 98)}
+        ${txt(232, 92, "COO⁻", { size: 11, fill: C.o })}
+
+        ${txt(150, 187, "Chelatkomplex verhindert Cu(OH)₂-Niederschlag (Cu: +II)", { size: 10, fill: C.n })}
       `
     );
   }
@@ -675,14 +937,38 @@
         ${[103, 153].map((x) =>
           `<circle cx="${x}" cy="96" r="16" fill="${C.silver}" fill-opacity="0.22" stroke="${C.silver}" stroke-width="2"/>${txt(x, 101, "Ag⁰", { size: 11.5, fill: C.silver })}`
         ).join("")}
-        ${txt(128, 142, "Metallgitter Ag⁰↓ + 4 NH₃ (Silberspiegel)", { size: 10.5, fill: C.silver })}
+        ${txt(128, 142, "Metallgitter Ag⁰↓ + 4 NH₃ (Silberspiegel, Ag: 0)", { size: 10, fill: C.silver })}
+      `
+    );
+  }
+
+  function svgHydratedCu2() {
+    return svgWrap(
+      "0 0 260 175",
+      "Hydratisiertes Kupfer(II)-Ion [Cu(H₂O)₆]²⁺ (hellblau)",
+      `
+        <circle cx="130" cy="80" r="20" fill="${C.n}" fill-opacity="0.16" stroke="${C.n}" stroke-width="2"/>
+        ${txt(130, 85, "Cu²⁺", { size: 13, fill: C.n })}
+        ${bond(84, 52, 112, 70, { stroke: C.n, dash: "4 3" })}
+        ${bond(176, 52, 148, 70, { stroke: C.n, dash: "4 3" })}
+        ${bond(84, 108, 112, 90, { stroke: C.n, dash: "4 3" })}
+        ${bond(176, 108, 148, 90, { stroke: C.n, dash: "4 3" })}
+        ${txt(68, 48, "H₂O", { size: 11, fill: C.o })}
+        ${txt(192, 48, "OH₂", { size: 11, fill: C.o })}
+        ${txt(68, 116, "H₂O", { size: 11, fill: C.o })}
+        ${txt(192, 116, "OH₂", { size: 11, fill: C.o })}
+        ${txt(130, 152, "Cu²⁺ (aq, hellblau) · kein Biuret-Komplex", { size: 10, fill: C.n })}
       `
     );
   }
 
   // ---------- AMINO ACIDS / NINHYDRIN / PEPTIDES / BIURET ----------
 
-  function svgGlycin() {
+  function svgGlycin(mode) {
+    const isBiuret = mode === "biuret";
+    const footer = isBiuret
+      ? "0 Peptidbindungen (–CO–NH–) → kein Biuret-Komplex (−)"
+      : "α-NH₂ & α-COOH am selben α-C frei → Ninhydrin (+)";
     return svgWrap(
       "0 0 280 185",
       "Strukturformel von Glycin (freie α-Aminosäure)",
@@ -692,11 +978,11 @@
         ${txt(53, 81, "H₂N", { size: 14, fill: C.n })}
         ${bond(74, 76, 106, 76)}
         ${txt(116, 81, "C", { size: 14 })}
-        ${txt(116, 62, "α", { size: 10, fill: C.accent })}
+        ${txt(116, 62, "α-C", { size: 9.5, fill: C.accent })}
         ${bond(116, 86, 116, 112)}
         ${txt(116, 126, "H", { size: 12, fill: C.muted })}
-        ${bond(116, 64, 116, 40)}
-        ${txt(116, 32, "H", { size: 12, fill: C.muted })}
+        ${bond(116, 52, 116, 36)}
+        ${txt(116, 28, "H", { size: 12, fill: C.muted })}
         ${bond(128, 76, 168, 76)}
         ${txt(178, 81, "C", { size: 14 })}
         ${doubleBond(184, 66, 198, 50, -2, -1, { stroke: C.o })}
@@ -705,16 +991,17 @@
         ${txt(224, 104, "OH", { size: 13.5, fill: C.o })}
         ${txt(53, 114, "α-NH₂ frei", { size: 10, fill: C.n })}
         ${txt(214, 126, "α-COOH frei", { size: 10, fill: C.o })}
-        ${txt(140, 162, "Beide Gruppen am selben α-C-Atom frei → Ninhydrin (+)", { size: 10, fill: C.accent })}
+        ${txt(140, 162, footer, { size: 10, fill: isBiuret ? C.block : C.accent })}
       `
     );
   }
 
   function svgNinhydrin() {
     return svgWrap(
-      "0 0 260 185",
+      "0 0 265 185",
       "Strukturformel von Ninhydrin (2,2-Dihydroxyindan-1,3-dion)",
       `
+        <circle cx="198" cy="86" r="32" fill="${C.accent}" fill-opacity="0.09" stroke="${C.accent}" stroke-width="1.4" stroke-dasharray="3 2"/>
         <!-- Benzene ring -->
         ${bond(48, 66, 48, 106)}
         ${bond(48, 106, 82, 126)}
@@ -737,11 +1024,12 @@
         ${txt(170, 156, "O", { size: 13, fill: C.o })}
 
         <!-- C2(OH)2 -->
+        ${txt(162, 90, "C2", { size: 9.5, fill: C.accent })}
         ${bond(176, 86, 206, 70, { stroke: C.o })}
         ${txt(222, 70, "OH", { size: 12, fill: C.o })}
         ${bond(176, 86, 206, 102, { stroke: C.o })}
         ${txt(222, 108, "OH", { size: 12, fill: C.o })}
-        ${txt(130, 174, "2,2-Dihydroxyindan-1,3-dion", { size: 10.5, fill: C.muted })}
+        ${txt(132, 174, "Reaktionszentrum an C2 (2× pro Farbstoff)", { size: 10, fill: C.muted })}
       `
     );
   }
@@ -769,9 +1057,10 @@
         ${txt(130, 152, "O", { size: 12, fill: C.o })}
 
         <!-- Central N-bridge (from alpha-NH2!) -->
-        <rect x="134" y="64" width="112" height="44" rx="10" fill="${C.purple}" fill-opacity="0.13" stroke="${C.purple}" stroke-width="1.5"/>
+        <rect x="134" y="62" width="112" height="50" rx="10" fill="${C.purple}" fill-opacity="0.13" stroke="${C.purple}" stroke-width="1.5"/>
         ${doubleBond(138, 87, 174, 87, 0, -2.5, { stroke: C.purple })}
         ${txt(190, 92, "N", { size: 15, fill: C.purple })}
+        ${txt(190, 106, "(aus α-NH₂)", { size: 8.5, fill: C.purple })}
         ${bond(204, 87, 242, 87, { stroke: C.purple, width: 2.5 })}
 
         <!-- Right Indan-1,3-dion enolate -->
@@ -796,22 +1085,31 @@
     );
   }
 
-  function svgDipeptid() {
+  function svgDipeptid(mode) {
+    const isNin = mode === "ninhydrin";
+    const boxColor = isNin ? C.block : C.purple;
+    const footer1 = isNin ? "Peptidbindung blockiert α-COOH am N-Terminus" : "Nur 1 Peptidbindung (–CO–NH–)";
+    const footer2 = isNin
+      ? "Keine Decarboxylierung möglich → Ninhydrin (−)"
+      : "Zu wenig N-Donatoren für Biuret-Chelat → Biuret (−)";
+
     return svgWrap(
-      "0 0 380 185",
+      "0 0 385 190",
       "Strukturformel eines Dipeptids (Gly–Ala) mit einer Peptidbindung",
       `
-        <rect x="134" y="42" width="84" height="66" rx="10" fill="${C.purple}" fill-opacity="0.11" stroke="${C.purple}" stroke-width="1.5"/>
+        <rect x="134" y="42" width="84" height="66" rx="10" fill="${boxColor}" fill-opacity="0.11" stroke="${boxColor}" stroke-width="1.5"/>
+        ${isNin ? txt(40, 52, "N-Terminus", { size: 9, fill: C.n }) : ""}
         ${txt(36, 84, "H₂N", { size: 13, fill: C.n })}
         ${bond(54, 79, 80, 79)}
         ${txt(95, 84, "CH₂", { size: 12.5 })}
+        ${isNin ? txt(95, 62, "α-C", { size: 9, fill: C.muted }) : ""}
         ${bond(112, 79, 138, 79)}
 
         <!-- Peptide bond 1 -->
-        ${txt(148, 84, "C", { size: 13, fill: C.purple })}
+        ${txt(148, 84, "C", { size: 13, fill: boxColor })}
         ${doubleBond(148, 68, 148, 52, 2.2, 0, { stroke: C.o })}
         ${txt(148, 46, "O", { size: 12.5, fill: C.o })}
-        ${bond(158, 79, 190, 79, { stroke: C.purple, width: 2.4 })}
+        ${bond(158, 79, 190, 79, { stroke: boxColor, width: 2.4 })}
         ${txt(200, 84, "N", { size: 13, fill: C.n })}
         ${bond(200, 88, 200, 108)}
         ${txt(200, 120, "H", { size: 11.5, fill: C.muted })}
@@ -828,8 +1126,8 @@
         ${bond(306, 79, 326, 79, { stroke: C.o })}
         ${txt(342, 84, "OH", { size: 13, fill: C.o })}
 
-        ${txt(176, 152, "Nur 1 Peptidbindung (–CO–NH–)", { size: 10.5, fill: C.purple })}
-        ${txt(190, 170, "Keine freie α-COOH am N-Terminus → Ninhydrin (−), Biuret (−)", { size: 10, fill: C.block })}
+        ${txt(192, 152, footer1, { size: 10.5, fill: boxColor })}
+        ${txt(192, 172, footer2, { size: 10, fill: C.block })}
       `
     );
   }
@@ -879,13 +1177,22 @@
     );
   }
 
-  function svgPolypeptide() {
+  function svgPolypeptide(mode) {
+    const isNin = mode === "ninhydrin";
+    const boxColor = isNin ? C.block : C.purple;
+    const footer1 = isNin
+      ? "N-Atome fest in –CO–NH– gebunden (keine freie α-COOH)"
+      : "Viele –CO–NH– Peptidbindungen im Kettenrückgrat";
+    const footer2 = isNin
+      ? "Erst nach Hydrolyse zu freien α-Aminosäuren positiv → Ninhydrin (−)"
+      : "≥ 2 Peptidbindungen vorhanden → Biuret (+)";
+
     return svgWrap(
-      "0 0 380 185",
+      "0 0 385 190",
       "Polypeptid-Ausschnitt mit wiederkehrenden Peptidbindungen",
       `
-        <rect x="110" y="38" width="76" height="58" rx="8" fill="${C.purple}" fill-opacity="0.11" stroke="${C.purple}" stroke-width="1.5"/>
-        <rect x="246" y="38" width="76" height="58" rx="8" fill="${C.purple}" fill-opacity="0.11" stroke="${C.purple}" stroke-width="1.5"/>
+        <rect x="110" y="38" width="76" height="58" rx="8" fill="${boxColor}" fill-opacity="0.11" stroke="${boxColor}" stroke-width="1.5"/>
+        <rect x="246" y="38" width="76" height="58" rx="8" fill="${boxColor}" fill-opacity="0.11" stroke="${boxColor}" stroke-width="1.5"/>
 
         ${txt(26, 74, "…", { size: 15, fill: C.muted })}
         ${bond(38, 70, 56, 70)}
@@ -894,10 +1201,10 @@
         ${txt(70, 118, "R¹", { size: 11.5, fill: C.muted })}
         ${bond(84, 70, 116, 70)}
 
-        ${txt(124, 74, "C", { size: 12.5, fill: C.purple })}
+        ${txt(124, 74, "C", { size: 12.5, fill: boxColor })}
         ${doubleBond(124, 60, 124, 46, 2, 0, { stroke: C.o })}
         ${txt(124, 41, "O", { size: 11.5, fill: C.o })}
-        ${bond(133, 70, 162, 70, { stroke: C.purple, width: 2.3 })}
+        ${bond(133, 70, 162, 70, { stroke: boxColor, width: 2.3 })}
         ${txt(172, 74, "NH", { size: 12, fill: C.n })}
 
         ${bond(186, 70, 206, 70)}
@@ -906,54 +1213,60 @@
         ${txt(216, 118, "R²", { size: 11.5, fill: C.muted })}
         ${bond(228, 70, 252, 70)}
 
-        ${txt(260, 74, "C", { size: 12.5, fill: C.purple })}
+        ${txt(260, 74, "C", { size: 12.5, fill: boxColor })}
         ${doubleBond(260, 60, 260, 46, 2, 0, { stroke: C.o })}
         ${txt(260, 41, "O", { size: 11.5, fill: C.o })}
-        ${bond(269, 70, 298, 70, { stroke: C.purple, width: 2.3 })}
+        ${bond(269, 70, 298, 70, { stroke: boxColor, width: 2.3 })}
         ${txt(308, 74, "NH", { size: 12, fill: C.n })}
         ${bond(322, 70, 344, 70)}
         ${txt(356, 74, "…", { size: 15, fill: C.muted })}
 
-        ${txt(190, 152, "N-Atome fest in –CO–NH– gebunden (keine freien α-COOH)", { size: 10, fill: C.muted })}
-        ${txt(190, 170, "Ninhydrin (−) · Biuret (+) ab 2 Peptidbindungen", { size: 10, fill: C.purple })}
+        ${txt(192, 152, footer1, { size: 10, fill: C.muted })}
+        ${txt(192, 172, footer2, { size: 10, fill: boxColor })}
       `
     );
   }
 
   function svgBiuretComplex() {
     return svgWrap(
-      "0 0 360 198",
+      "0 0 380 200",
       "Quadratisch-planarer Cu²⁺-Biuret-Chelatkomplex mit 4 deprotonierten Peptid-Stickstoffen",
       `
-        ${txt(24, 102, "[", { size: 96, weight: 300, fill: C.muted })}
-        ${txt(328, 102, "]²⁻", { size: 34, weight: 400, fill: C.muted })}
+        ${txt(26, 104, "[", { size: 96, weight: 300, fill: C.muted })}
+        ${txt(348, 104, "]²⁻", { size: 32, weight: 400, fill: C.muted })}
 
-        <!-- Top left & right ligands -->
-        ${txt(96, 46, "–CO–N⁻", { size: 12, fill: C.purple })}
-        ${txt(264, 46, "N⁻–CO–", { size: 12, fill: C.purple })}
-        <!-- Bottom left & right ligands -->
-        ${txt(96, 152, "–CO–N⁻", { size: 12, fill: C.purple })}
-        ${txt(264, 152, "N⁻–CO–", { size: 12, fill: C.purple })}
+        <!-- Top & bottom ligands with lone-pair dots -->
+        ${txt(104, 44, "–CO–N⁻", { size: 12, fill: C.purple })}
+        <circle cx="131" cy="49" r="1.8" fill="${C.purple}"/><circle cx="126" cy="54" r="1.8" fill="${C.purple}"/>
+
+        ${txt(276, 44, "N⁻–CO–", { size: 12, fill: C.purple })}
+        <circle cx="249" cy="49" r="1.8" fill="${C.purple}"/><circle cx="254" cy="54" r="1.8" fill="${C.purple}"/>
+
+        ${txt(104, 154, "–CO–N⁻", { size: 12, fill: C.purple })}
+        <circle cx="131" cy="138" r="1.8" fill="${C.purple}"/><circle cx="126" cy="133" r="1.8" fill="${C.purple}"/>
+
+        ${txt(276, 154, "N⁻–CO–", { size: 12, fill: C.purple })}
+        <circle cx="249" cy="138" r="1.8" fill="${C.purple}"/><circle cx="254" cy="133" r="1.8" fill="${C.purple}"/>
 
         <!-- Coordinate arrows to Cu2+ -->
-        ${bond(122, 54, 160, 82, { stroke: C.purple, width: 2.2 })}
-        <polygon points="154,84 164,85 159,76" fill="${C.purple}"/>
-        ${bond(238, 54, 200, 82, { stroke: C.purple, width: 2.2 })}
-        <polygon points="201,76 196,85 206,84" fill="${C.purple}"/>
-        ${bond(122, 138, 160, 110, { stroke: C.purple, width: 2.2 })}
-        <polygon points="159,116 164,107 154,108" fill="${C.purple}"/>
-        ${bond(238, 138, 200, 110, { stroke: C.purple, width: 2.2 })}
-        <polygon points="206,108 196,107 201,116" fill="${C.purple}"/>
+        ${bond(134, 56, 168, 82, { stroke: C.purple, width: 2.2 })}
+        <polygon points="162,84 172,85 167,76" fill="${C.purple}"/>
+        ${bond(246, 56, 212, 82, { stroke: C.purple, width: 2.2 })}
+        <polygon points="213,76 208,85 218,84" fill="${C.purple}"/>
+        ${bond(134, 134, 168, 110, { stroke: C.purple, width: 2.2 })}
+        <polygon points="167,116 172,107 162,108" fill="${C.purple}"/>
+        ${bond(246, 134, 212, 110, { stroke: C.purple, width: 2.2 })}
+        <polygon points="218,108 208,107 213,116" fill="${C.purple}"/>
 
         <!-- Peptide backbone arcs -->
-        ${bond(58, 52, 58, 140, { stroke: C.muted, dash: "3 2" })}
-        ${bond(302, 52, 302, 140, { stroke: C.muted, dash: "3 2" })}
+        ${bond(64, 52, 64, 140, { stroke: C.muted, dash: "3 2" })}
+        ${bond(316, 52, 316, 140, { stroke: C.muted, dash: "3 2" })}
 
         <!-- Central Cu2+ -->
-        <circle cx="180" cy="96" r="22" fill="${C.purple}" fill-opacity="0.16" stroke="${C.purple}" stroke-width="2.2"/>
-        ${txt(180, 101, "Cu²⁺", { size: 14, fill: C.purple })}
+        <circle cx="190" cy="96" r="22" fill="${C.purple}" fill-opacity="0.16" stroke="${C.purple}" stroke-width="2.2"/>
+        ${txt(190, 101, "Cu²⁺", { size: 14, fill: C.purple })}
 
-        ${txt(180, 184, "4 koordinative Bindungen (Donator: N⁻, Akzeptor: Cu²⁺) → rotviolett", { size: 10, fill: C.purple })}
+        ${txt(190, 186, "4 koordinative Bindungen (Donator: N⁻, Akzeptor: Cu²⁺) → rotviolett", { size: 10, fill: C.purple })}
       `
     );
   }
@@ -967,50 +1280,87 @@
       ? "Benedict-Probe · Molekülstrukturen"
       : "Tollens-Probe (Silberspiegel) · Molekülstrukturen";
 
-    const oxidantCard = isBenedict
+    const isPositiveSample =
+      sampleId === "glucose" || sampleId === "fructose" || sampleId === "maltose";
+
+    const statusNote =
+      isPositiveSample && !ready
+        ? "Hinweis zum aktuellen Versuchsstand: Die gezeigte Redoxreaktion läuft im Reagenzglas erst nach Reagenzzugabe und Erwärmen im Wasserbad (80 °C) ab."
+        : null;
+
+    const reagentNote = isBenedict
       ? {
-          step: "Reagenz / Produkt",
-          name: ready ? "Kupfer(I)-oxid (Cu₂O↓)" : "Cu²⁺-Citrat-Chelatkomplex",
-          badge: ready ? "Reduziert (Cu: +I)" : "Oxidationsmittel (Cu: +II)",
-          svg: ready ? svgCu2O() : svgCitrateCu2(),
-          caption: ready
-            ? "Cu²⁺ nimmt 2 e⁻ auf und fällt als ziegelrotes Cu₂O↓ aus."
-            : "Citrat komplexiert Cu²⁺ im Alkalischen, sodass vor dem Erhitzen kein Cu(OH)₂ ausfällt."
+          heading: isPositiveSample
+            ? "Eingesetztes Reagenz (Edukt · Hintergrund)"
+            : "Eingesetztes Reagenz (bleibt unverändert)",
+          name: "Cu²⁺-Citrat-Chelatkomplex (alkalisch)",
+          badge: isPositiveSample ? "Oxidationsmittel (Cu: +II)" : "Kein Elektronenübergang",
+          svg: svgCitrateCu2(),
+          caption: isPositiveSample
+            ? "Citrat hält Cu²⁺ im alkalischen Milieu gelöst, sodass vor der Reduktion kein unlösliches Cu(OH)₂ ausfällt. Bei 80 °C nimmt Cu²⁺ 2 e⁻ auf und wird zu Cu₂O↓ reduziert."
+            : "Ohne freie Aldehydgruppe findet kein Elektronenübergang auf Cu²⁺ (+II) statt – die blaue Lösung bleibt unverändert."
         }
       : {
-          step: "Reagenz / Produkt",
-          name: ready ? "Elementares Silber (Ag⁰↓)" : "Diamminsilber(I)-Komplex [Ag(NH₃)₂]⁺",
-          badge: ready ? "Reduziert (Ag: 0)" : "Oxidationsmittel (Ag: +I)",
-          svg: ready ? svgSilverMirror() : svgTollensComplex(),
-          caption: ready
-            ? "Ag⁺ nimmt je 1 e⁻ auf und scheidet sich als metallischer Silberspiegel ab; NH₃ wird frei."
-            : "NH₃-Liganden stabilisieren Ag⁺ als linearen Komplex im alkalischen Milieu."
+          heading: isPositiveSample
+            ? "Eingesetztes Reagenz (Edukt · Hintergrund)"
+            : "Eingesetztes Reagenz (bleibt unverändert)",
+          name: "Diamminsilber(I)-Komplex [Ag(NH₃)₂]⁺",
+          badge: isPositiveSample ? "Oxidationsmittel (Ag: +I)" : "Kein Elektronenübergang",
+          svg: svgTollensComplex(),
+          caption: isPositiveSample
+            ? "NH₃-Liganden stabilisieren Ag⁺ im alkalischen Milieu, sodass kein braunes Ag₂O ausfällt. Bei 80 °C nimmt Ag⁺ 1 e⁻ auf und scheidet sich als metallisches Ag⁰↓ (Silberspiegel) ab."
+            : "Ohne freie Aldehydgruppe findet kein Elektronenübergang auf [Ag(NH₃)₂]⁺ statt – die Lösung bleibt klar."
         };
+
+    const productCard = isBenedict
+      ? {
+          step: "4. Reduktionsprodukt",
+          name: "Kupfer(I)-oxid (Cu₂O↓)",
+          badge: "Cu: +II → +I (ziegelrot)",
+          svg: svgCu2O(),
+          caption: "Zwei Cu²⁺-Ionen nehmen die 2 e⁻ auf und fallen als ziegelrotes Cu₂O↓ aus."
+        }
+      : {
+          step: "4. Reduktionsprodukt",
+          name: "Elementares Silber (2 Ag⁰↓)",
+          badge: "Ag: +I → 0 (Silberspiegel)",
+          svg: svgSilverMirror(),
+          caption: "Zwei Ag⁺-Ionen nehmen die 2 e⁻ auf und lagern sich als Silberspiegel ab; 4 NH₃ werden frei."
+        };
+
+    const reactionConnectorLabel = isBenedict
+      ? "+ 2 Cu²⁺, 5 OH⁻ · 80 °C"
+      : "+ 2 [Ag(NH₃)₂]⁺, 3 OH⁻ · 80 °C";
 
     if (sampleId === "glucose") {
       return {
         kicker,
         title: "D-Glucose: Halbacetal-Öffnung & Oxidation der Aldehydgruppe",
         intro:
-          "In Lösung steht die Ringform (Halbacetal) über Mutarotation im Gleichgewicht mit der offenkettigen Aldehydform – genau diese reduziert Cu²⁺ bzw. [Ag(NH₃)₂]⁺.",
+          "In Lösung steht die Ringform (Halbacetal an C1) über Mutarotation im Gleichgewicht mit der offenkettigen Aldehydform – genau diese reduziert Cu²⁺ bzw. [Ag(NH₃)₂]⁺.",
+        statusNote,
         cards: [
           {
-            step: "1. Ringform",
+            rowGroup: 0,
+            step: "1. Ringform (Edukt)",
             name: "α-/β-D-Glucopyranose",
-            badge: "Halbacetal",
+            badge: "Halbacetal an C1",
             svg: svgGlucopyranose("alpha-beta"),
             caption: "Freies Halbacetal an C1 erlaubt die Ringöffnung im Gleichgewicht.",
             connector: "⇌"
           },
           {
+            rowGroup: 0,
             step: "2. Reaktive Form",
             name: "Offenkettige D-Glucose",
             badge: "Aldehyd (C1: +I)",
             svg: svgOpenGlucose(),
-            caption: "Die freie –CHO-Gruppe wird durch das Reagenz bei 80 °C oxidiert.",
-            connector: "→"
+            caption: "Die freie –CHO-Gruppe an C1 wirkt als Reduktionsmittel (2 e⁻).",
+            connector: "→",
+            connectorLabel: reactionConnectorLabel
           },
           {
+            rowGroup: 0,
             step: "3. Oxidationsprodukt",
             name: "D-Gluconat",
             badge: "Carboxylat (C1: +III)",
@@ -1018,8 +1368,9 @@
             caption: "C1 gibt 2 e⁻ ab und wird im alkalischen Milieu zur Carboxylatgruppe oxidiert.",
             connector: "+"
           },
-          oxidantCard
+          { ...productCard, rowGroup: 0 }
         ],
+        reagentNote,
         takeaway:
           "Durch den Verbrauch der offenkettigen Form öffnet sich nach Le Chatelier laufend weiteres Halbacetal bis zum vollständigen Umsatz."
       };
@@ -1031,41 +1382,63 @@
         title: "D-Fructose: Keto-Enol-Tautomerie im alkalischen Milieu",
         intro:
           "Obwohl D-Fructose eine Ketose ist, verläuft die Probe im alkalischen Benedict- bzw. Tollens-Reagenz positiv.",
+        statusNote,
         cards: [
           {
-            step: "1. Ringform",
+            rowGroup: 0,
+            rowTitle: "Schritt A · Ringöffnung & alkalische Keto-Enol-Tautomerie",
+            step: "1. Ringform (Edukt)",
             name: "β-D-Fructofuranose",
             badge: "Halbketal an C2",
-            svg: svgFructofuranose(),
-            caption: "Öffnet sich im Gleichgewicht zur offenkettigen Ketohexose.",
+            svg: svgFructofuranose("reducing"),
+            caption: "Öffnet sich im Gleichgewicht an C2 zur offenkettigen Ketohexose.",
             connector: "⇌"
           },
           {
+            rowGroup: 0,
             step: "2. Offenkettig",
             name: "Offenkettige D-Fructose",
             badge: "Keton (C2=O)",
             svg: svgOpenFructose(),
-            caption: "Ketone reagieren eigentlich nicht – OH⁻ katalysiert jedoch eine Umlagerung.",
-            connector: "⇌"
+            caption: "Ketone reagieren direkt nicht – OH⁻ katalysiert jedoch eine Umlagerung.",
+            connector: "⇌",
+            connectorLabel: "OH⁻"
           },
           {
+            rowGroup: 0,
             step: "3. Zwischenstufe",
             name: "Endiol-Zwischenstufe",
             badge: "Keto-Enol-Tautomerie",
             svg: svgEndiol(),
-            caption: "Über das Endiol lagert sich ein Teil zu D-Glucose / D-Mannose (Aldosen) um.",
-            connector: "⇌"
+            caption: "Über die C1=C2-Doppelbindung lagert sich ein Teil in Aldosen um."
           },
           {
+            rowGroup: 1,
+            rowTitle: "Schritt B · Umlagerung zur Aldose & Redoxreaktion",
             step: "4. Reaktive Aldose",
-            name: "Offenkettige Aldose",
+            name: "Offenkettige Aldose (C1: –CHO)",
             badge: "Aldehyd (C1: +I)",
             svg: svgOpenGlucose(),
-            caption: "Die gebildete –CHO-Gruppe reduziert dann Cu²⁺ bzw. [Ag(NH₃)₂]⁺.",
-            connector: "→"
+            caption: "Die gebildete Aldehydgruppe an C1 liefert 2 e⁻.",
+            connector: "→",
+            connectorLabel: reactionConnectorLabel
           },
-          oxidantCard
+          {
+            rowGroup: 1,
+            step: "5. Oxidationsprodukt",
+            name: "Aldonat (z. B. D-Gluconat)",
+            badge: "Carboxylat (C1: +III)",
+            svg: svgGluconate(false),
+            caption: "C1 wird zur Carboxylatgruppe oxidiert.",
+            connector: "+"
+          },
+          {
+            ...productCard,
+            rowGroup: 1,
+            step: "6. Reduktionsprodukt"
+          }
         ],
+        reagentNote,
         takeaway:
           "Entscheidend für beide Nachweise ist das alkalische Milieu (OH⁻): Es ermöglicht die Keto-Enol-Tautomerie über das Endiol zur reduzierenden Aldose."
       };
@@ -1074,28 +1447,42 @@
     if (sampleId === "maltose") {
       return {
         kicker,
-        title: "Maltose: α-1,4-Disaccharid mit freiem Halbacetal",
+        title: "Maltose: α-1,4-Disaccharid mit freiem Halbacetal an C1′",
         intro:
-          "Maltose besteht aus zwei D-Glucose-Einheiten. Da nur C1 des linken Rings verknüpft ist, bleibt am rechten Ring ein freies Halbacetal erhalten.",
+          "Maltose besteht aus zwei D-Glucose-Einheiten. Da C1 des linken Rings mit C4′ des rechten Rings verknüpft ist, bleibt am rechten Ring C1′ als freies Halbacetal erhalten.",
+        statusNote,
         cards: [
           {
-            step: "1. Disaccharid",
+            rowGroup: 0,
+            step: "1. Disaccharid (Edukt)",
             name: "Maltose (α-1,4)",
-            badge: "1 freies Halbacetal",
-            svg: svgMaltose(),
-            caption: "Am rechten Baustein (C1′) liegt ein ungebundenes Halbacetal vor → Ringöffnung möglich.",
+            badge: "Freies Halbacetal an C1′",
+            svg: svgMaltose("reducing"),
+            caption: "Nur C1–O–C4′ ist verknüpft; C1′ rechts ist ein freies Halbacetal.",
             connector: "⇌"
           },
           {
+            rowGroup: 0,
             step: "2. Ringöffnung",
-            name: "Aldehydgruppe an C1′",
-            badge: "Reduzierend",
-            svg: svgOpenGlucose(),
-            caption: "Der geöffnete Ring liefert eine freie –CHO-Gruppe als Elektronendonator.",
-            connector: "→"
+            name: "Geöffnete Maltose (C1′: –CHO)",
+            badge: "Aldehyd (C1′: +I)",
+            svg: svgOpenMaltose(false),
+            caption: "Der rechte Ring öffnet sich – an C1′ entsteht eine freie Aldehydgruppe.",
+            connector: "→",
+            connectorLabel: reactionConnectorLabel
           },
-          oxidantCard
+          {
+            rowGroup: 0,
+            step: "3. Oxidationsprodukt",
+            name: "Maltobionat",
+            badge: "Carboxylat (C1′: +III)",
+            svg: svgOpenMaltose(true),
+            caption: "C1′ wird zum Carboxylat oxidiert; die α-1,4-Bindung bleibt bestehen.",
+            connector: "+"
+          },
+          { ...productCard, rowGroup: 0 }
         ],
+        reagentNote,
         takeaway:
           "Deshalb zählt Maltose – anders als Saccharose – zu den reduzierenden Disacchariden."
       };
@@ -1106,26 +1493,18 @@
         kicker,
         title: "Saccharose: Nicht-reduzierendes α-1,β-2-Vollacetal",
         intro:
-          "In Saccharose sind beide anomeren Kohlenstoffatome (C1 von Glucose und C2′ von Fructose) über die glycosidische Bindung blockiert.",
+          "In Saccharose sind beide anomeren Kohlenstoffatome (C1 der Glucose und C2′ der Fructose) in der glycosidischen Bindung blockiert.",
         cards: [
           {
-            step: "1. Disaccharid",
+            rowGroup: 0,
+            step: "Probenmolekül (keine Reaktion)",
             name: "Saccharose",
-            badge: "Vollacetal (blockiert)",
-            svg: svgSaccharose(),
-            caption: "Weder der Glucose- noch der Fructose-Ring kann sich zur offenkettigen Form öffnen.",
-            connector: "✕"
-          },
-          {
-            step: "2. Reagenz bleibt unverändert",
-            name: isBenedict ? "Cu²⁺-Citrat (blau)" : "[Ag(NH₃)₂]⁺ (farblos)",
-            badge: "Kein Elektronenübergang",
-            svg: isBenedict ? svgCitrateCu2() : svgTollensComplex(),
-            caption: isBenedict
-              ? "Ohne freie Aldehydgruppe bleibt Cu²⁺ (+II) in Lösung → klar blau."
-              : "Ohne freie Aldehydgruppe bleibt [Ag(NH₃)₂]⁺ gelöst → kein Silberspiegel."
+            badge: "Vollacetal (C1 & C2′ blockiert)",
+            svg: svgSaccharose("reducing"),
+            caption: "Weder der Glucose- noch der Fructose-Ring kann sich zur offenkettigen Aldehydform öffnen."
           }
         ],
+        reagentNote,
         takeaway:
           "Erst nach saurer oder enzymatischer Hydrolyse zu Glucose + Fructose würden beide Nachweise positiv ausfallen."
       };
@@ -1134,26 +1513,31 @@
     if (sampleId === "staerke") {
       return {
         kicker,
-        title: "Stärke (Amylose): Verschwindend wenige Endgruppen",
+        title: "Stärke (Amylose): 1 freies Halbacetal pro Riesenkette → Konzentration zu gering",
         intro:
-          "Stärke-Makromoleküle bestehen aus hunderten bis tausenden α-1,4-verknüpften Glucose-Einheiten. Nur am allerletzten Baustein der langen Kette sitzt ein freies Halbacetal.",
+          "Am Kettenende jedes Amylose-Moleküls sitzt tatsächlich noch ein offenes bzw. freies Halbacetal (C1), an dem die Reaktion prinzipiell ablaufen kann. Im Vergleich zur riesigen Kettenlänge ist die Konzentration freier Halbacetale jedoch viel zu gering für einen sichtbaren positiven Farbeindruck.",
         cards: [
           {
-            step: "1. Polysaccharid",
-            name: "Amylose-Kette",
-            badge: "fast nur Vollacetale",
-            svg: svgAmylose(),
-            caption: "Die Konzentration freier Halbacetal-Endgruppen ist viel zu gering für eine sichtbare Reaktion.",
-            connector: "✕"
-          },
-          {
-            step: "2. Reagenz bleibt unverändert",
-            name: isBenedict ? "Cu²⁺-Citrat (blau)" : "[Ag(NH₃)₂]⁺ (farblos)",
-            badge: "Praktisch negativ",
-            svg: isBenedict ? svgCitrateCu2() : svgTollensComplex(),
-            caption: "Kein sichtbarer Niederschlag bzw. kein Silberspiegel (Nachweis über Iod-Probe)."
+            rowGroup: 0,
+            step: "Probenmolekül (makroskopisch negativ)",
+            name: "Amylose-Kette mit freiem Kettenende",
+            badge: "1 freies Halbacetal / Kette",
+            svg: svgAmylose("reducing"),
+            caption:
+              "Auch wenn die Oxidation am einzelnen C1-Kettenende stattfindet, entsteht im Vergleich zu hunderten bis tausenden Vollacetalen viel zu wenig Reaktionsprodukt für eine sichtbare Verfärbung."
           }
         ],
+        reagentNote: {
+          heading: "Eingesetztes Reagenz (makroskopisch unverändert)",
+          name: isBenedict
+            ? "Cu²⁺-Citrat-Chelatkomplex (alkalisch)"
+            : "Diamminsilber(I)-Komplex [Ag(NH₃)₂]⁺",
+          badge: "Spurenumsatz unsichtbar",
+          svg: isBenedict ? svgCitrateCu2() : svgTollensComplex(),
+          caption: isBenedict
+            ? "Am einzelnen Kettenende (C1) wird zwar spurenweise Cu²⁺ reduziert, die gebildete Cu₂O-Menge ist jedoch viel zu gering für einen roten Niederschlag → die Lösung bleibt makroskopisch blau."
+            : "Am einzelnen Kettenende (C1) wird zwar spurenweise Ag⁺ reduziert, die gebildete Silbermenge reicht jedoch bei Weitem nicht für einen Silberspiegel → die Lösung bleibt klar."
+        },
         takeaway:
           "Für Polysaccharide wie Stärke ist nicht die Benedict-/Tollens-Probe, sondern die Iod-Probe (Einschlusskomplex) geeignet."
       };
@@ -1166,23 +1550,17 @@
         "Reines Wasser dient als Negativkontrolle und zeigt die Eigenfarbe bzw. Klarheit des Reagenzes ohne Zucker.",
       cards: [
         {
-          step: "1. Lösungsmittel",
+          rowGroup: 0,
+          step: "Kontrollprobe (keine Reaktion)",
           name: "Wasser (H₂O)",
           badge: "Kein Reduktionsmittel",
           svg: svgWater(),
-          caption: "Enthält keine Aldehyd- oder Halbacetal-Gruppen.",
-          connector: "✕"
-        },
-        {
-          step: "2. Reagenz unverändert",
-          name: isBenedict ? "Cu²⁺-Citrat (blau)" : "[Ag(NH₃)₂]⁺ (farblos)",
-          badge: "Kontrolle negativ",
-          svg: isBenedict ? svgCitrateCu2() : svgTollensComplex(),
-          caption: isBenedict ? "Lösung bleibt auch bei 80 °C klar blau." : "Lösung bleibt klar, kein Silberspiegel."
+          caption: "Enthält keine Aldehyd- oder Halbacetal-Gruppen."
         }
       ],
+      reagentNote,
       takeaway:
-        "Eine Blindprobe stellt sicher, dass das Reagenz nicht verunreinigt ist und spontan reagiert."
+        "Eine Blindprobe stellt sicher, dass das Reagenz nicht verunreinigt ist und nicht spontan reagiert."
     };
   }
 
@@ -1201,14 +1579,17 @@
             "Das aktive Zentrum der Glucose-Oxidase erkennt sterisch exakt die β-D-Glucopyranose (all-äquatoriale OH-Gruppen) und oxidiert sie zu D-Gluconsäure.",
           cards: [
             {
+              rowGroup: 0,
               step: "1. Substrat",
               name: "β-D-Glucopyranose",
               badge: "Passend (β-OH an C1)",
               svg: svgGlucopyranose("beta"),
               caption: "Alle Ring-Substituenten zeigen äquatorial nach außen – perfektes Schlüssel-Schloss-Profil.",
-              connector: "→"
+              connector: "→",
+              connectorLabel: "GOD, O₂, H₂O"
             },
             {
+              rowGroup: 0,
               step: "2. Produkt",
               name: "D-Gluconsäure",
               badge: "+ H₂O₂ (→ Farbstoff)",
@@ -1228,10 +1609,11 @@
             "Obwohl D-Fructose wie Glucose die Summenformel C₆H₁₂O₆ hat, bildet sie einen Fünfring (Furanose) mit anderer räumlicher Anordnung.",
           cards: [
             {
-              step: "Probe",
+              rowGroup: 0,
+              step: "Probe (keine Bindung)",
               name: "β-D-Fructofuranose",
               badge: "✕ Keine Bindung an GOD",
-              svg: svgFructofuranose(),
+              svg: svgFructofuranose("god"),
               caption: "Räumliche Struktur weicht von β-D-Glucopyranose ab → Testfeld bleibt hellgelb."
             }
           ],
@@ -1247,10 +1629,11 @@
             "Obwohl Maltose aus zwei Glucose-Bausteinen besteht, passt das sperrige Disaccharid sterisch nicht in die Bindungstasche der GOD.",
           cards: [
             {
-              step: "Probe",
+              rowGroup: 0,
+              step: "Probe (keine Bindung)",
               name: "Maltose (α-1,4-Disaccharid)",
               badge: "✕ Sterisch zu groß",
-              svg: svgMaltose(),
+              svg: svgMaltose("god"),
               caption: "Das Testfeld bleibt gelb, weil keine enzymatische Oxidation stattfindet."
             }
           ],
@@ -1263,13 +1646,14 @@
           kicker,
           title: "Saccharose: Disaccharid passt nicht an GOD",
           intro:
-            "Saccharose wird weder von der Glucose-Oxidase erkannt noch enthält sie eine freie Aldehydgruppe.",
+            "Saccharose passt als sperriges Disaccharid sterisch nicht in die Bindungstasche der Glucose-Oxidase.",
           cards: [
             {
-              step: "Probe",
+              rowGroup: 0,
+              step: "Probe (keine Bindung)",
               name: "Saccharose (Glc–Fru)",
-              badge: "✕ Negativ",
-              svg: svgSaccharose(),
+              badge: "✕ Sterisch zu groß",
+              svg: svgSaccharose("god"),
               caption: "Sperriges Disaccharid bindet nicht an GOD → Testfeld bleibt gelb."
             }
           ],
@@ -1283,6 +1667,7 @@
         intro: "Ohne D-Glucose entsteht kein H₂O₂ auf dem Teststreifen.",
         cards: [
           {
+            rowGroup: 0,
             step: "Kontrolle",
             name: "Wasser (H₂O)",
             badge: "Negativkontrolle",
@@ -1297,22 +1682,33 @@
     if (experimentId === "iod-probe") {
       const kicker = "Iod-Probe (Lugolsche Lösung) · Molekülstrukturen";
       const heated = Boolean(labState && labState.heated);
+      const iodReagentNote = {
+        heading: "Eingesetztes Reagenz (bleibt frei gelöst)",
+        name: "Triiodid-Ion (I₃⁻)",
+        badge: "Gelbbraun (negativ)",
+        svg: svgTriiodide(),
+        caption: "Ohne Helix-Hohlraum lagern sich keine Polyiodid-Ketten ein – die gelbbraune Eigenfarbe der Lugolschen Lösung bleibt bestehen."
+      };
+
       if (sampleId === "amylose") {
         return {
           kicker,
           title: "Amylose: α-1,4-Helix & Polyiodid-Einschlusskomplex",
           intro:
-            "Die α-1,4-glycosidische Bindung erzwingt einen regelmäßigen Knick zwischen je zwei Glucose-Ringen, sodass sich eine hohle Schraube (Helix) formt.",
+            "Die α-1,4-glycosidische Bindung (C1–O–C4) erzwingt einen regelmäßigen Knick zwischen je zwei Glucose-Ringen, sodass sich eine hohle Schraube (Helix) formt.",
           cards: [
             {
+              rowGroup: 0,
               step: "1. Polysaccharid",
               name: "Amylose (α-1,4-Kette)",
               badge: heated ? "Bei 80 °C entwunden" : "6 Glc pro Windung",
-              svg: svgAmylose(),
+              svg: svgAmylose("iod"),
               caption: "Wasserstoffbrücken stabilisieren bei 20 °C eine Helix mit hydrophobem Innenkanal.",
-              connector: heated ? "✕" : "+"
+              connector: heated ? "✕" : "+",
+              connectorLabel: heated ? "80 °C: gelöst" : "20 °C: Einlagerung"
             },
             {
+              rowGroup: 0,
               step: "2. Gast-Ion",
               name: "Triiodid-Ion (I₃⁻ / I₅⁻)",
               badge: heated ? "Entweicht bei 80 °C" : "Tiefblauer Komplex",
@@ -1331,22 +1727,27 @@
           kicker,
           title: "Amylopektin / Glykogen: α-1,6-Verzweigungen verkürzen die Helices",
           intro:
-            "Zusätzliche α-1,6-Bindungen erzeugen Seitenäste. Dadurch entstehen nur kürzere gerade Helix-Abschnitte.",
+            "Zusätzliche α-1,6-Bindungen (von C1 zu C6) erzeugen Seitenäste. Dadurch entstehen nur kürzere gerade Helix-Abschnitte.",
           cards: [
             {
+              rowGroup: 0,
               step: "1. Verzweigte Kette",
               name: "Amylopektin (α-1,4 & α-1,6)",
               badge: "Verästelt",
               svg: svgAmylopektin(),
-              caption: "An jeder α-1,6-Verzweigung wird die durchgehende Helix unterbrochen.",
-              connector: "+"
+              caption: "An jeder α-1,6-Verzweigung (C6) wird die durchgehende Helix unterbrochen.",
+              connector: heated ? "✕" : "+",
+              connectorLabel: heated ? "80 °C: gelöst" : "20 °C: Einlagerung"
             },
             {
+              rowGroup: 0,
               step: "2. Kürzere Iod-Ketten",
               name: "Triiodid-Ion (I₃⁻)",
-              badge: heated ? "Bei 80 °C gelöst" : "Rotviolett",
+              badge: heated ? "Entweicht bei 80 °C" : "Rotviolett",
               svg: svgTriiodide(),
-              caption: "Kürzere eingelagerte Polyiodid-Ketten absorbieren anderes Licht → rotviolett bis rotbraun."
+              caption: heated
+                ? "Bei 80 °C entweichen die kürzeren Iod-Ketten aus der aufgeweiteten Helix (Entfärbung)."
+                : "Kürzere eingelagerte Polyiodid-Ketten absorbieren anderes Licht → rotviolett bis rotbraun."
             }
           ],
           takeaway:
@@ -1358,24 +1759,18 @@
           kicker,
           title: "Cellulose: β-1,4-Verknüpfung verhindert Helixbildung",
           intro:
-            "Bei der β-1,4-Verknüpfung ist jeder zweite Glucose-Baustein um 180° gewendet – so entsteht ein völlig gestrecktes Band.",
+            "Bei der β-1,4-Verknüpfung (C1–O–C4) ist jeder zweite Glucose-Baustein um 180° gewendet – so entsteht ein völlig gestrecktes Band.",
           cards: [
             {
-              step: "1. Gestrecktes Band",
+              rowGroup: 0,
+              step: "Probenmolekül (keine Einlagerung)",
               name: "Cellulose (β-1,4-Kette)",
               badge: "Keine Helix",
               svg: svgCellulose(),
-              caption: "Zwischen benachbarten Ketten bilden sich feste H-Brücken (stabile Faser, kein Hohlraum).",
-              connector: "✕"
-            },
-            {
-              step: "2. Iod bleibt frei",
-              name: "Triiodid-Ion (I₃⁻)",
-              badge: "Gelbbraun (negativ)",
-              svg: svgTriiodide(),
-              caption: "Ohne Helix-Hohlraum keine Einlagerung – die Eigenfarbe von Lugol bleibt bestehen."
+              caption: "Zwischen benachbarten Ketten bilden sich feste H-Brücken (stabile Faser, kein Hohlraum)."
             }
           ],
+          reagentNote: iodReagentNote,
           takeaway:
             "Allein der Konfigurationsunterschied α-1,4 vs. β-1,4 entscheidet über Helix (Stärke) vs. Faser (Cellulose)."
         };
@@ -1387,21 +1782,15 @@
           intro: "Einzelne Monosaccharide bilden keine Makromolekül-Schraube.",
           cards: [
             {
-              step: "1. Monosaccharid",
+              rowGroup: 0,
+              step: "Probenmolekül (keine Einlagerung)",
               name: "α-/β-D-Glucopyranose",
               badge: "Einzelmolekül",
-              svg: svgGlucopyranose("alpha-beta"),
-              caption: "Kein röhrenförmiger Hohlraum vorhanden.",
-              connector: "✕"
-            },
-            {
-              step: "2. Iod bleibt frei",
-              name: "Triiodid-Ion (I₃⁻)",
-              badge: "Negativ",
-              svg: svgTriiodide(),
-              caption: "Gelbbraune Eigenfarbe bleibt unverändert."
+              svg: svgGlucopyranose("iod"),
+              caption: "Kein röhrenförmiger Hohlraum zur Einlagerung von Polyiodid vorhanden."
             }
           ],
+          reagentNote: iodReagentNote,
           takeaway: "Die Iod-Probe weist erst langkettige, helikale Polysaccharide nach."
         };
       }
@@ -1411,27 +1800,29 @@
         intro: "In reinem Wasser liegt I₃⁻ frei gelöst vor.",
         cards: [
           {
-            step: "Lösungsmittel",
+            rowGroup: 0,
+            step: "Kontrolle",
             name: "Wasser (H₂O)",
-            badge: "Kontrolle",
+            badge: "Kein Polysaccharid",
             svg: svgWater(),
-            caption: "Gelbbraune Eigenfarbe der Lugolschen Lösung.",
-            connector: "+"
-          },
-          {
-            step: "Reagenz",
-            name: "Triiodid-Ion (I₃⁻)",
-            badge: "Frei gelöst",
-            svg: svgTriiodide(),
-            caption: "Keine Komplexbildung."
+            caption: "Keine Helix-Strukturen vorhanden."
           }
         ],
+        reagentNote: iodReagentNote,
         takeaway: "Referenzfarbe für eine negative Iod-Probe."
       };
     }
 
     if (experimentId === "ninhydrin-nachweis") {
       const kicker = "Ninhydrin-Nachweis · Molekülstrukturen";
+      const ninReagentNote = {
+        heading: "Eingesetztes Reagenz (reagiert nicht)",
+        name: "Ninhydrin (2,2-Dihydroxyindan-1,3-dion)",
+        badge: "Farblos (negativ)",
+        svg: svgNinhydrin(),
+        caption: "Ohne freie α-Aminogruppe und freie α-Carboxygruppe am selben α-C-Atom bildet sich kein Ruhemanns Purpur."
+      };
+
       if (sampleId === "glycin") {
         return {
           kicker,
@@ -1440,22 +1831,26 @@
             "Nur freie α-Aminosäuren besitzen am selben α-C-Atom eine freie α-Aminogruppe und eine freie α-Carboxygruppe – Voraussetzung für Decarboxylierung und Farbstoffbildung.",
           cards: [
             {
+              rowGroup: 0,
               step: "1. Freie α-Aminosäure",
               name: "Glycin",
               badge: "α-NH₂ & α-COOH frei",
-              svg: svgGlycin(),
+              svg: svgGlycin("ninhydrin"),
               caption: "Das α-N wird eingebaut, die α-COOH entweicht bei 80 °C als CO₂↑.",
               connector: "+"
             },
             {
+              rowGroup: 0,
               step: "2. Reagenz (2×)",
               name: "Ninhydrin",
               badge: "2 Moleküle benötigt",
               svg: svgNinhydrin(),
-              caption: "Kondensiert unter Wasserabspaltung mit dem Stickstoffatom der Aminosäure.",
-              connector: "→"
+              caption: "Kondensiert an C2 unter Wasserabspaltung mit dem N-Atom der Aminosäure.",
+              connector: "→",
+              connectorLabel: "80 °C (− CO₂, H₂O, R–CHO)"
             },
             {
+              rowGroup: 0,
               step: "3. Farbstoff (80 °C)",
               name: "Ruhemanns Purpur",
               badge: "Blauviolett (positiv)",
@@ -1475,21 +1870,15 @@
             "Auch wenn am N-Terminus noch eine –NH₂-Gruppe steht, ist die benachbarte Carboxygruppe in der Peptidbindung blockiert → Reaktion negativ!",
           cards: [
             {
-              step: "1. Kurzes Peptid",
+              rowGroup: 0,
+              step: "Probenmolekül (keine Farbreaktion)",
               name: "Dipeptid (Gly–Ala)",
               badge: "✕ Keine α-COOH am N-Terminus",
-              svg: svgDipeptid(),
-              caption: "Die Peptidbindung verhindert die nötige Decarboxylierung zu CO₂.",
-              connector: "✕"
-            },
-            {
-              step: "2. Reagenz",
-              name: "Ninhydrin",
-              badge: "Kein Ruhemanns Purpur",
-              svg: svgNinhydrin(),
-              caption: "Lösung bleibt farblos – weder Dipeptide noch längere Peptide werden blauviolett."
+              svg: svgDipeptid("ninhydrin"),
+              caption: "Die Peptidbindung verhindert die nötige Decarboxylierung zu CO₂."
             }
           ],
+          reagentNote: ninReagentNote,
           takeaway:
             "Wichtige Abitur-Falle: Ninhydrin weist KEINE Peptide oder Proteine nach, sondern ausschließlich freie α-Aminosäuren!"
         };
@@ -1502,21 +1891,15 @@
             "Proteine (wie Albumin oder Casein/Molkenproteine) besitzen nahezu keine freien α-Aminosäure-Einheiten.",
           cards: [
             {
-              step: "1. Makromolekül",
+              rowGroup: 0,
+              step: "Probenmolekül (keine Farbreaktion)",
               name: "Polypeptid-Ausschnitt",
               badge: "✕ Peptidbindungen blockieren",
-              svg: svgPolypeptide(),
-              caption: "Selbst am N-Terminus fehlt die freie α-COOH-Gruppe am selben C-Atom.",
-              connector: "✕"
-            },
-            {
-              step: "2. Reagenz",
-              name: "Ninhydrin",
-              badge: "Negativ (nur ggf. Trübung)",
-              svg: svgNinhydrin(),
-              caption: "Kein Ruhemanns Purpur; erst nach vollständiger Hydrolyse zu freien Aminosäuren positiv."
+              svg: svgPolypeptide("ninhydrin"),
+              caption: "Selbst am N-Terminus fehlt die freie α-COOH-Gruppe am selben α-C-Atom."
             }
           ],
+          reagentNote: ninReagentNote,
           takeaway:
             "Für den Nachweis von Peptiden und Proteinen nutzt man komplementär die Biuret-Probe."
         };
@@ -1527,27 +1910,29 @@
         intro: "Ohne Stickstoff-Donator bleibt Ninhydrin unverändert.",
         cards: [
           {
+            rowGroup: 0,
             step: "Kontrolle",
             name: "Wasser (H₂O)",
             badge: "Kein N-Partner",
             svg: svgWater(),
-            caption: "Keine Bildung von Ruhemanns Purpur.",
-            connector: "✕"
-          },
-          {
-            step: "Reagenz",
-            name: "Ninhydrin",
-            badge: "Farblos",
-            svg: svgNinhydrin(),
-            caption: "Bleibt als farblose Lösung zurück."
+            caption: "Keine Bildung von Ruhemanns Purpur."
           }
         ],
+        reagentNote: ninReagentNote,
         takeaway: "Negativkontrolle für den Wärmeschritt bei 80 °C."
       };
     }
 
     // biuret-probe
     const kicker = "Biuret-Probe · Molekülstrukturen";
+    const biuretNegativeReagentNote = {
+      heading: "Eingesetztes Reagenz (kein Chelatkomplex)",
+      name: "Hydratisierte Cu²⁺-Ionen (hellblau)",
+      badge: "Negativ (hellblau)",
+      svg: svgHydratedCu2(),
+      caption: "Ohne mindestens zwei Peptidbindungen pro Molekül bleibt Cu²⁺ hellblau gelöst bzw. bildet ohne ausreichendes Mischen Cu(OH)₂."
+    };
+
     if (sampleId === "protein" || sampleId === "tripeptid") {
       const isTri = sampleId === "tripeptid";
       return {
@@ -1559,14 +1944,17 @@
           "Im stark alkalischen Milieu (NaOH) werden die Stickstoffatome der Peptidbindungen deprotoniert (–CO–N⁻–) und koordinieren Cu²⁺ quadratisch-planar.",
         cards: [
           {
+            rowGroup: 0,
             step: "1. Strukturmotiv",
             name: isTri ? "Tripeptid (Gly–Ala–Gly)" : "Polypeptid-Ausschnitt",
             badge: isTri ? "2 Peptidbindungen (Grenzfall)" : "Viele Peptidbindungen",
-            svg: isTri ? svgTripeptid() : svgPolypeptide(),
+            svg: isTri ? svgTripeptid() : svgPolypeptide("biuret"),
             caption: "Mindestens 2 Peptidbindungen pro Molekül liefern zusammen 4 N-Donatoren für einen Chelatkomplex.",
-            connector: "→"
+            connector: "→",
+            connectorLabel: "+ NaOH, Cu²⁺"
           },
           {
+            rowGroup: 0,
             step: "2. Farbkomplex (NaOH + Cu²⁺)",
             name: "Biuret-Chelatkomplex",
             badge: "Rotviolett (positiv)",
@@ -1586,13 +1974,15 @@
           "Ein Dipeptid enthält nur eine einzige Peptidbindung (–CO–NH–). Das reicht nicht für einen geschlossenen, stabilen rotvioletten Chelatkomplex.",
         cards: [
           {
-            step: "Probe",
+            rowGroup: 0,
+            step: "Probenmolekül (negativ)",
             name: "Dipeptid (Gly–Ala)",
             badge: "✕ Nur 1 Peptidbindung",
-            svg: svgDipeptid(),
-            caption: "Cu²⁺ bleibt hydratisiert bzw. schwach komplexiert → Lösung bleibt hellblau."
+            svg: svgDipeptid("biuret"),
+            caption: "Es fehlen weitere benachbarte Peptid-Stickstoffe als Chelatliganden."
           }
         ],
+        reagentNote: biuretNegativeReagentNote,
         takeaway:
           "Spannender Vergleich: Ein Dipeptid ist sowohl bei Ninhydrin ALS AUCH bei Biuret negativ!"
       };
@@ -1601,17 +1991,18 @@
       return {
         kicker,
         title: "Glycin: 0 Peptidbindungen → Biuret-Probe negativ",
-        intro:
-          "Freie Aminosäuren besitzen noch gar keine Peptidbindung (–CO–NH–).",
+        intro: "Freie Aminosäuren besitzen noch gar keine Peptidbindung (–CO–NH–).",
         cards: [
           {
-            step: "Probe",
+            rowGroup: 0,
+            step: "Probenmolekül (negativ)",
             name: "Glycin (freie α-Aminosäure)",
             badge: "✕ 0 Peptidbindungen",
-            svg: svgGlycin(),
-            caption: "Kein Biuret-Komplex → Lösung bleibt hellblau (Nachweis stattdessen mit Ninhydrin!)."
+            svg: svgGlycin("biuret"),
+            caption: "Ohne Peptidbindungen bildet sich kein rotvioletter Biuret-Komplex (Nachweis stattdessen mit Ninhydrin!)."
           }
         ],
+        reagentNote: biuretNegativeReagentNote,
         takeaway:
           "Ninhydrin (freie α-Aminosäuren) und Biuret (≥ 2 Peptidbindungen) ergänzen sich perfekt."
       };
@@ -1622,13 +2013,15 @@
       intro: "Ohne Peptidbindungen bleibt die alkalische Cu²⁺-Lösung hellblau.",
       cards: [
         {
+          rowGroup: 0,
           step: "Kontrolle",
           name: "Wasser (H₂O)",
           badge: "Negativkontrolle",
           svg: svgWater(),
-          caption: "Lösung zeigt nur die hellblaue Farbe von Cu²⁺."
+          caption: "Keine Peptidbindungen vorhanden."
         }
       ],
+      reagentNote: biuretNegativeReagentNote,
       takeaway: "Vergleichsfarbe für negative Proben."
     };
   }

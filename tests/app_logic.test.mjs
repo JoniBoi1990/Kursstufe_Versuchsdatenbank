@@ -470,3 +470,122 @@ test("molecule modal renders structural SVGs for every experiment/sample pair an
   assert.equal(modalClosed, 1);
   assert.equal(modalEl.open, false);
 });
+
+test("molecule modal maintains chemical, atom-label, and reactant-vs-product coherence across all experiments", () => {
+  const { db, mol } = loadAppBundle();
+
+  // 1. Benedict & Tollens: reactant complexes never appear as reaction product cards; positive flows end with Cu2O / Ag0
+  for (const expId of ["benedict-probe", "tollens-probe"]) {
+    const exp = db.experiments.find((e) => e.id === expId);
+    const isBenedict = expId === "benedict-probe";
+    for (const sample of exp.labConfig.samples) {
+      for (const state of [
+        { reagentAdded: false, heated: false },
+        { reagentAdded: true, heated: true }
+      ]) {
+        const content = mol.getMoleculeModalContent(expId, sample.id, state);
+        const cardsText = content.cards.map((c) => `${c.name} ${c.badge} ${c.caption} ${c.svg}`).join(" ");
+        assert.doesNotMatch(cardsText, /Citrat|Diamminsilber|\[Ag\(NH₃\)₂\]⁺/, `${expId}/${sample.id} must not put reactant complex in reaction cards`);
+        assert.ok(content.reagentNote && content.reagentNote.svg.includes("<svg"), `${expId}/${sample.id} must have reagentNote with SVG`);
+        if (isBenedict) {
+          assert.match(content.reagentNote.name, /Cu²⁺-Citrat/);
+        } else {
+          assert.match(content.reagentNote.name, /Diamminsilber/);
+        }
+
+        if (["glucose", "fructose", "maltose"].includes(sample.id)) {
+          const lastCard = content.cards[content.cards.length - 1];
+          assert.match(lastCard.name, isBenedict ? /Cu₂O/ : /Ag⁰/, `${expId}/${sample.id} must end on ${isBenedict ? "Cu₂O" : "Ag⁰"}`);
+          if (!state.heated) {
+            assert.ok(content.statusNote, `${expId}/${sample.id} should show statusNote when not yet heated`);
+          } else {
+            assert.equal(content.statusNote, null);
+          }
+        }
+      }
+    }
+
+    // Atom-label & stereochemical checks
+    const sac = mol.getMoleculeModalContent(expId, "saccharose", { reagentAdded: true, heated: true });
+    assert.match(sac.cards[0].svg, />C1</);
+    assert.match(sac.cards[0].svg, />C2′</);
+    assert.match(sac.cards[0].svg, /<text[^>]*y="138"[^>]*>CH₂OH<\/text>/, "Saccharose C5' CH2OH must point down");
+
+    const mal = mol.getMoleculeModalContent(expId, "maltose", { reagentAdded: true, heated: true });
+    assert.match(mal.cards[0].svg, />C1</);
+    assert.match(mal.cards[0].svg, />C4′</);
+    assert.match(mal.cards[0].svg, />C1′</);
+    // Step 2 & 3 of Maltose must depict the opened/oxidized disaccharide (contains both C4' and C1')
+    assert.match(mal.cards[1].svg, />C4′</);
+    assert.match(mal.cards[1].svg, />C1′</);
+    assert.match(mal.cards[2].svg, />C4′</);
+    assert.match(mal.cards[2].svg, />C1′</);
+
+    // Fructose must split cleanly into 2 rowGroups (3 + 3 cards)
+    const fru = mol.getMoleculeModalContent(expId, "fructose", { reagentAdded: true, heated: true });
+    assert.equal(fru.cards.filter((c) => c.rowGroup === 0).length, 3);
+    assert.equal(fru.cards.filter((c) => c.rowGroup === 1).length, 3);
+
+    // Staerke must explicitly depict the single free chain-end hemiacetal at C1 and explain why no macroscopic color appears
+    const sta = mol.getMoleculeModalContent(expId, "staerke", { reagentAdded: true, heated: true });
+    assert.match(sta.cards[0].svg, />C1</);
+    assert.match(sta.cards[0].svg, />C4</);
+    assert.match(sta.cards[0].svg, /OH \/ H/);
+    assert.match(sta.cards[0].svg, /Halbacetal/);
+    assert.doesNotMatch(sta.reagentNote.caption, /Ohne freie Aldehydgruppe/);
+  }
+
+  // 2. Polysaccharide carbon numbering & no cross-experiment leaks
+  const amy = mol.getMoleculeModalContent("iod-probe", "amylopektin", { reagentAdded: true, heated: false });
+  assert.match(amy.cards[0].svg, />C1</);
+  assert.match(amy.cards[0].svg, />C4</);
+  assert.match(amy.cards[0].svg, /C6/);
+
+  const cel = mol.getMoleculeModalContent("iod-probe", "cellulose", { reagentAdded: true, heated: false });
+  assert.match(cel.cards[0].svg, />C1</);
+  assert.match(cel.cards[0].svg, />C4</);
+  assert.ok(cel.reagentNote, "Iod-Probe negative sample should explain I3- in reagentNote");
+
+  const iodGlc = mol.getMoleculeModalContent("iod-probe", "glucose", { reagentAdded: true, heated: false });
+  assert.doesNotMatch(iodGlc.cards[0].svg, /Halbacetal/);
+
+  for (const sId of ["fructose", "maltose", "saccharose"]) {
+    const godContent = mol.getMoleculeModalContent("god-test", sId, { reagentAdded: true, heated: false });
+    assert.doesNotMatch(godContent.cards[0].svg, /Ringöffnung|Halbketal|Halbacetal/);
+  }
+
+  const ninDip = mol.getMoleculeModalContent("ninhydrin-nachweis", "dipeptid", { reagentAdded: true, heated: true });
+  assert.match(ninDip.cards[0].svg, /N-Terminus/);
+  assert.match(ninDip.cards[0].svg, /α-C/);
+  assert.doesNotMatch(ninDip.cards[0].svg, /Biuret/);
+
+  const ninProt = mol.getMoleculeModalContent("ninhydrin-nachweis", "protein", { reagentAdded: true, heated: true });
+  assert.doesNotMatch(ninProt.cards[0].svg, /Biuret/);
+
+  const biuGly = mol.getMoleculeModalContent("biuret-probe", "glycin", { reagentAdded: true, heated: false });
+  assert.doesNotMatch(biuGly.cards[0].svg, /Ninhydrin/);
+  assert.ok(biuGly.reagentNote && /Cu²⁺/.test(biuGly.reagentNote.name));
+
+  // 3. All SVGs across all experiments & samples stay safely within viewBox margins
+  for (const exp of db.experiments) {
+    for (const sample of exp.labConfig.samples) {
+      for (const heated of [false, true]) {
+        const content = mol.getMoleculeModalContent(exp.id, sample.id, { reagentAdded: true, heated });
+        const svgs = [...content.cards.map((c) => c.svg), ...(content.reagentNote ? [content.reagentNote.svg] : [])];
+        for (const svg of svgs) {
+          const m = svg.match(/viewBox="0 0 (\d+) (\d+)"/);
+          assert.ok(m, `Missing viewBox in ${exp.id}/${sample.id}`);
+          const [, vw, vh] = m.map(Number);
+          for (const tm of svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)<\/text>/g)) {
+            const x = Number(tm[1]);
+            const y = Number(tm[2]);
+            assert.ok(
+              x >= 8 && x <= vw - 8 && y >= 12 && y <= vh - 4,
+              `Text "${tm[3]}" out of safe bounds (${x},${y}) in ${vw}x${vh} for ${exp.id}/${sample.id}`
+            );
+          }
+        }
+      }
+    }
+  }
+});

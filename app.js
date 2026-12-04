@@ -707,25 +707,72 @@
           .join("");
       }
       if (el.moleculeModalBody) {
-        const cardsHtml = (content.cards || [])
-          .map((card) => {
-            const connectorHtml = card.connector
-              ? `<div class="molecule-connector" aria-hidden="true">${escapeHtml(card.connector)}</div>`
-              : "";
-            return `<article class="molecule-card">
-                <div class="molecule-card-head">
-                  <span class="molecule-step">${escapeHtml(card.step)}</span>
-                  <span class="molecule-badge">${escapeHtml(card.badge)}</span>
-                </div>
-                <h2 class="molecule-card-title">${escapeHtml(card.name)}</h2>
-                <div class="molecule-svg-frame">${card.svg}</div>
-                <p class="molecule-caption">${escapeHtml(card.caption)}</p>
-              </article>${connectorHtml}`;
+        const groupsMap = new Map();
+        (content.cards || []).forEach((card) => {
+          const groupKey = card.rowGroup ?? 0;
+          if (!groupsMap.has(groupKey)) {
+            groupsMap.set(groupKey, { title: card.rowTitle || "", items: [] });
+          }
+          const grp = groupsMap.get(groupKey);
+          if (!grp.title && card.rowTitle) grp.title = card.rowTitle;
+          grp.items.push(card);
+        });
+
+        const flowGroupsHtml = Array.from(groupsMap.values())
+          .map((grp) => {
+            const rowItemsHtml = grp.items
+              .map((card, idx) => {
+                const isLastInRow = idx === grp.items.length - 1;
+                const connectorHtml =
+                  card.connector && !isLastInRow
+                    ? `<div class="molecule-connector" aria-hidden="true">
+                        <span class="molecule-connector-symbol">${escapeHtml(card.connector)}</span>
+                        ${card.connectorLabel ? `<span class="molecule-connector-label">${escapeHtml(card.connectorLabel)}</span>` : ""}
+                      </div>`
+                    : "";
+                return `<article class="molecule-card">
+                    <div class="molecule-card-head">
+                      <span class="molecule-step">${escapeHtml(card.step)}</span>
+                      <span class="molecule-badge">${escapeHtml(card.badge)}</span>
+                    </div>
+                    <h2 class="molecule-card-title">${escapeHtml(card.name)}</h2>
+                    <div class="molecule-svg-frame">${card.svg}</div>
+                    <p class="molecule-caption">${escapeHtml(card.caption)}</p>
+                  </article>${connectorHtml}`;
+              })
+              .join("");
+
+            return `<div class="molecule-flow-group">
+              ${grp.title ? `<h2 class="molecule-row-title">${escapeHtml(grp.title)}</h2>` : ""}
+              <div class="molecule-flow-row" data-count="${grp.items.length}">${rowItemsHtml}</div>
+            </div>`;
           })
           .join("");
+
+        const statusNoteHtml = content.statusNote
+          ? `<p class="molecule-status-note">${escapeHtml(content.statusNote)}</p>`
+          : "";
+
+        const reagentNote = content.reagentNote;
+        const reagentHtml = reagentNote
+          ? `<section class="molecule-reagent-panel" aria-label="Eingesetztes Reagenz">
+              <div class="molecule-svg-frame molecule-reagent-svg">${reagentNote.svg}</div>
+              <div class="molecule-reagent-info">
+                <div class="molecule-card-head">
+                  <span class="molecule-step">${escapeHtml(reagentNote.heading)}</span>
+                  <span class="molecule-badge">${escapeHtml(reagentNote.badge)}</span>
+                </div>
+                <h2 class="molecule-card-title">${escapeHtml(reagentNote.name)}</h2>
+                <p class="molecule-caption">${escapeHtml(reagentNote.caption)}</p>
+              </div>
+            </section>`
+          : "";
+
         el.moleculeModalBody.innerHTML = `
           <p class="molecule-intro">${escapeHtml(content.intro)}</p>
-          <div class="molecule-flow">${cardsHtml}</div>
+          ${statusNoteHtml}
+          <div class="molecule-flow">${flowGroupsHtml}</div>
+          ${reagentHtml}
           ${content.takeaway ? `<p class="molecule-takeaway"><strong>Merke:</strong> ${escapeHtml(content.takeaway)}</p>` : ""}
         `;
         if (typeof el.moleculeModalBody.scrollTop === "number") {

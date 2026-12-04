@@ -1037,7 +1037,7 @@ details.lf-box:not([open])::details-content {
 dialog.molecule-modal {
   margin: auto;
   padding: 0;
-  inline-size: min(94vw, 980px);
+  inline-size: min(96vw, 1140px);
   max-block-size: 88dvh;
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -1180,24 +1180,74 @@ dialog.molecule-modal[open]:where(:not([data-closing])) {
   color: var(--text-muted);
 }
 
+.molecule-status-note {
+  margin: 0;
+  padding: 0.55rem 0.85rem;
+  border-radius: 9px;
+  background: var(--warn-bg);
+  border-left: 4px solid var(--warn);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--warn);
+}
+
 .molecule-flow {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.molecule-flow-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.molecule-row-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--teal);
+}
+
+.molecule-flow-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
   align-items: stretch;
 }
 
-@media (min-width: 720px) {
-  .molecule-flow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    gap: 0.65rem;
+@media (min-width: 860px) {
+  .molecule-flow-row[data-count="1"] {
+    display: grid;
+    grid-template-columns: minmax(0, 680px);
+    justify-content: center;
   }
 
-  .molecule-card {
-    flex: 1 1 230px;
-    max-inline-size: 320px;
+  .molecule-flow-row[data-count="1"] .molecule-svg {
+    max-block-size: 245px;
+  }
+
+  .molecule-flow-row[data-count="2"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .molecule-flow-row[data-count="3"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr) auto) minmax(0, 1fr);
+    align-items: stretch;
+  }
+}
+
+@media (min-width: 1040px) {
+  .molecule-flow-row[data-count="4"] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr) auto) minmax(0, 1fr);
+    align-items: stretch;
   }
 }
 
@@ -1209,6 +1259,7 @@ dialog.molecule-modal[open]:where(:not([data-closing])) {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+  min-inline-size: 0;
 }
 
 .molecule-card-head {
@@ -1269,12 +1320,54 @@ dialog.molecule-modal[open]:where(:not([data-closing])) {
 
 .molecule-connector {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.2rem;
+  padding-inline: 0.1rem;
+  text-align: center;
+}
+
+.molecule-connector-symbol {
   font-size: 1.35rem;
   font-weight: 800;
+  line-height: 1;
   color: var(--primary);
-  padding-inline: 0.1rem;
+}
+
+.molecule-connector-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-muted);
+  max-inline-size: 11ch;
+}
+
+.molecule-reagent-panel {
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  padding: 0.8rem 0.95rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+  align-items: center;
+}
+
+@media (min-width: 700px) {
+  .molecule-reagent-panel {
+    grid-template-columns: minmax(210px, 270px) 1fr;
+  }
+}
+
+.molecule-reagent-svg {
+  min-block-size: 140px;
+}
+
+.molecule-reagent-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
 }
 
 .molecule-takeaway {
