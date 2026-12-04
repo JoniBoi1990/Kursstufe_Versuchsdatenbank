@@ -256,6 +256,7 @@
 
     const state = {
       mode: "catalog", // "catalog" | "path"
+      theoryTab: "particle", // "particle" | "lab" | "lf"
       query: "",
       category: "Alle",
       lfAllOpen: store.get(STORAGE_KEYS.lfOpen, "false") === "true",
@@ -266,6 +267,7 @@
     };
 
     const el = {
+      appBody: targetDoc.getElementById("app-body"),
       modeCatalogBtn: targetDoc.getElementById("mode-catalog-btn"),
       modePathBtn: targetDoc.getElementById("mode-path-btn"),
       lfToggleBtn: targetDoc.getElementById("lf-toggle-btn"),
@@ -276,12 +278,15 @@
       experimentGrid: targetDoc.getElementById("experiment-grid"),
       experimentHeader: targetDoc.getElementById("experiment-header"),
       sampleButtons: targetDoc.getElementById("sample-buttons"),
+      sampleFormulaHint: targetDoc.getElementById("sample-formula-hint"),
       reagentBtn: targetDoc.getElementById("reagent-btn"),
       resetBtn: targetDoc.getElementById("reset-btn"),
       tempContainer: targetDoc.getElementById("temp-control-container"),
       labProcedureContainer: targetDoc.getElementById("lab-procedure-container"),
       vesselStage: targetDoc.getElementById("vessel-stage"),
       labObservation: targetDoc.getElementById("lab-observation"),
+      theoryTablist: targetDoc.getElementById("theory-tablist"),
+      theoryTabPanels: targetDoc.getElementById("theory-tab-panels"),
       summaryCard: targetDoc.getElementById("summary-card"),
       particleStage: targetDoc.getElementById("particle-stage"),
       lfContainer: targetDoc.getElementById("lf-container"),
@@ -322,22 +327,14 @@
       const detailsNodes = targetDoc.querySelectorAll ? targetDoc.querySelectorAll("details.lf-box") : [];
       const isOpen = typeof forcedOpen === "boolean" ? forcedOpen : computeLfToggleState(detailsNodes);
       el.lfToggleBtn.setAttribute("aria-expanded", String(isOpen));
-      el.lfToggleBtn.textContent = isOpen
-        ? "LF-Vertiefungen: Alle offen (LF)"
-        : "LF-Vertiefungen: Eingeklappt (BF)";
+      el.lfToggleBtn.textContent = isOpen ? "LF: Aktiv" : "LF: Aus (BF)";
     }
 
     let lastChipKey = null;
 
     function renderChips() {
       if (!el.categoryChips) return;
-      const tags = [];
-      orderedExperiments.forEach((exp) => {
-        (exp.tags || []).forEach((tag) => {
-          if (!tags.includes(tag)) tags.push(tag);
-        });
-      });
-      const chipNames = ["Alle", ...(database.categories || []), ...tags.filter((t) => t !== "#Nachweis")];
+      const chipNames = ["Alle", ...(database.categories || [])];
       const chipKey = chipNames.join("|");
       const existingChips =
         chipKey === lastChipKey && typeof el.categoryChips.querySelectorAll === "function"
@@ -387,7 +384,7 @@
         el.experimentGrid.innerHTML = `<p class="subtitle">Keine passenden Versuche gefunden.</p>`;
         return;
       }
-      const idsKey = filtered.map((e) => e.id).join(",");
+      const idsKey = `${state.category === "Alle" && !String(state.query).trim() ? "grouped" : "flat"}:${filtered.map((e) => e.id).join(",")}`;
       const existingCards =
         idsKey === lastCatalogIds && typeof el.experimentGrid.querySelectorAll === "function"
           ? el.experimentGrid.querySelectorAll("[data-exp-id]")
@@ -405,46 +402,57 @@
             if (badge.classList && typeof badge.classList.toggle === "function") {
               badge.classList.toggle("is-done", done);
             }
-            badge.textContent = done ? "✓ Erprobt" : exp.level;
+            badge.textContent = done ? "✓" : "";
           }
         });
         return;
       }
 
       lastCatalogIds = idsKey;
-      el.experimentGrid.innerHTML = filtered
-        .map((exp) => {
-          const selected = exp.id === state.lab.experimentId;
-          const done = state.doneIds.has(exp.id);
-          return `<button type="button" role="listitem" class="exp-card${selected ? " is-selected" : ""}" data-exp-id="${escapeHtml(exp.id)}">
-            <div class="exp-card-top">
-              <span class="exp-card-title">${escapeHtml(exp.title)}</span>
-              <span class="badge-pill${done ? " is-done" : ""}">${done ? "✓ Erprobt" : escapeHtml(exp.level)}</span>
-            </div>
-            <span class="exp-card-sub">${escapeHtml(exp.subtitle)}</span>
+      const renderSidebarCard = (exp) => {
+        const selected = exp.id === state.lab.experimentId;
+        const done = state.doneIds.has(exp.id);
+        return `<button type="button" role="listitem" class="exp-card${selected ? " is-selected" : ""}" data-exp-id="${escapeHtml(exp.id)}" title="${escapeHtml(exp.subtitle)}">
+            <span class="exp-card-title">${escapeHtml(exp.title)}</span>
+            <span class="badge-pill${done ? " is-done" : ""}" aria-label="${done ? "Erprobt" : ""}">${done ? "✓" : ""}</span>
           </button>`;
-        })
-        .join("");
+      };
+
+      const shouldGroup = state.category === "Alle" && !String(state.query).trim();
+      if (shouldGroup) {
+        const groups = [];
+        const byCat = new Map();
+        filtered.forEach((exp) => {
+          const cat = exp.category || "Weitere";
+          if (!byCat.has(cat)) {
+            const list = [];
+            byCat.set(cat, list);
+            groups.push([cat, list]);
+          }
+          byCat.get(cat).push(exp);
+        });
+        el.experimentGrid.innerHTML = groups
+          .map(
+            ([cat, items]) =>
+              `<div class="sidebar-group-label" role="presentation">${escapeHtml(cat)}</div>${items.map(renderSidebarCard).join("")}`
+          )
+          .join("");
+      } else {
+        el.experimentGrid.innerHTML = filtered.map(renderSidebarCard).join("");
+      }
     }
 
     function renderExperimentStructure(exp) {
       if (el.experimentHeader) {
         el.experimentHeader.innerHTML = `<h2 id="experiment-title">${escapeHtml(exp.title)}</h2>
-          <p class="subtitle">${escapeHtml(exp.subtitle)}</p>
-          <div class="exp-meta-row">
-            <span class="badge-pill">${escapeHtml(exp.category)}</span>
-            ${(exp.tags || []).map((t) => `<span class="badge-pill">${escapeHtml(t)}</span>`).join("")}
-          </div>`;
+          <p class="subtitle">${escapeHtml(exp.subtitle)}</p>`;
       }
 
       if (el.sampleButtons) {
         el.sampleButtons.innerHTML = exp.labConfig.samples
           .map((s) => {
             const active = state.lab.sampleId === s.id;
-            return `<button type="button" class="sample-btn${active ? " is-active" : ""}" data-sample-id="${escapeHtml(s.id)}" aria-pressed="${active}">
-                <span>${escapeHtml(s.label)}</span>
-                <small>${escapeHtml(s.formulaHint)}</small>
-              </button>`;
+            return `<button type="button" class="sample-btn${active ? " is-active" : ""}" data-sample-id="${escapeHtml(s.id)}" aria-pressed="${active}" title="${escapeHtml(s.formulaHint)}">${escapeHtml(s.label)}</button>`;
           })
           .join("");
       }
@@ -452,10 +460,10 @@
       if (el.tempContainer) {
         if (exp.labConfig.supportsHeating) {
           el.tempContainer.innerHTML = `<button type="button" id="heat-toggle-btn" class="heat-btn${state.lab.heated ? " is-hot" : ""}" aria-pressed="${state.lab.heated}">
-            ${state.lab.heated ? "🔥 Wasserbad aktiv (80 °C) → Abkühlen auf 20 °C" : "🌡️ Raumtemperatur (20 °C) → Wasserbad 80 °C"}
+            ${state.lab.heated ? "🔥 80 °C (Abkühlen)" : "🌡️ Erwärmen (80 °C)"}
           </button>`;
         } else {
-          el.tempContainer.innerHTML = `<span class="temp-badge">🌡️ 20 °C (Raumtemperatur ausreichend)</span>`;
+          el.tempContainer.innerHTML = `<span class="temp-badge" title="Raumtemperatur ausreichend">🌡️ 20 °C</span>`;
         }
       }
 
@@ -511,7 +519,7 @@
         const blocksHtml = (exp.lfSection.blocks || [])
           .map((b) => `<div class="lf-block"><h4>${escapeHtml(b.heading)}</h4>${b.html}</div>`)
           .join("");
-        el.lfContainer.innerHTML = `<details class="lf-box"${state.lfAllOpen ? " open" : ""}>
+        el.lfContainer.innerHTML = `<details class="lf-box"${state.lfAllOpen || state.theoryTab === "lf" ? " open" : ""}>
           <summary><span class="lf-badge">LF</span> ${escapeHtml(exp.lfSection.title)}</summary>
           <div class="lf-content">${blocksHtml}</div>
         </details>`;
@@ -529,6 +537,14 @@
       });
 
       preserveScroll(() => {
+        const activeSample =
+          exp.labConfig.samples.find((s) => s.id === state.lab.sampleId) || exp.labConfig.samples[0];
+
+        if (el.sampleFormulaHint) {
+          el.sampleFormulaHint.textContent =
+            activeSample && activeSample.formulaHint ? activeSample.formulaHint : "";
+        }
+
         if (el.sampleButtons && typeof el.sampleButtons.querySelectorAll === "function") {
           Array.from(el.sampleButtons.querySelectorAll("[data-sample-id]")).forEach((btn) => {
             const active = btn.getAttribute("data-sample-id") === state.lab.sampleId;
@@ -566,8 +582,8 @@
               heatBtn.setAttribute("aria-pressed", String(state.lab.heated));
             }
             heatBtn.textContent = state.lab.heated
-              ? "🔥 Wasserbad aktiv (80 °C) → Abkühlen auf 20 °C"
-              : "🌡️ Raumtemperatur (20 °C) → Wasserbad 80 °C";
+              ? "🔥 80 °C (Abkühlen)"
+              : "🌡️ Erwärmen (80 °C)";
           }
         }
 
@@ -582,8 +598,6 @@
 
         if (el.particleStage) {
           const svgMarkup = exp.particleModel.renderSvg(state.lab.sampleId, { ...state.lab, outcome });
-          const activeSample =
-            exp.labConfig.samples.find((s) => s.id === state.lab.sampleId) || exp.labConfig.samples[0];
           const slot =
             typeof el.particleStage.querySelector === "function"
               ? el.particleStage.querySelector(".particle-svg-slot")
@@ -615,9 +629,45 @@
       });
     }
 
+    function renderTheoryTabs({ scrollSelected = false } = {}) {
+      if (el.theoryTablist && typeof el.theoryTablist.querySelectorAll === "function") {
+        let selectedTab = null;
+        Array.from(el.theoryTablist.querySelectorAll("[data-theory-tab]")).forEach((tab) => {
+          const isSelected = tab.getAttribute("data-theory-tab") === state.theoryTab;
+          if (typeof tab.setAttribute === "function") {
+            tab.setAttribute("aria-selected", String(isSelected));
+            tab.setAttribute("tabindex", isSelected ? "0" : "-1");
+          }
+          if (typeof tab.toggleAttribute === "function") {
+            tab.toggleAttribute("focusgroupstart", isSelected);
+          }
+          if (isSelected) selectedTab = tab;
+        });
+        if (scrollSelected && selectedTab && typeof selectedTab.scrollIntoView === "function") {
+          selectedTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      }
+
+      if (el.theoryTabPanels && typeof el.theoryTabPanels.querySelectorAll === "function") {
+        Array.from(el.theoryTabPanels.querySelectorAll("[data-theory-panel]")).forEach((panel) => {
+          const isSelected = panel.getAttribute("data-theory-panel") === state.theoryTab;
+          panel.hidden = isSelected ? false : "until-found";
+          if (isSelected) {
+            if (typeof panel.removeAttribute === "function") panel.removeAttribute("hidden");
+            if (typeof panel.setAttribute === "function") panel.setAttribute("tabindex", "0");
+          } else if (typeof panel.removeAttribute === "function") {
+            panel.removeAttribute("tabindex");
+          }
+        });
+      }
+    }
+
     function renderModeAndPath() {
       const isPath = state.mode === "path";
       if (el.catalogControls) el.catalogControls.hidden = isPath;
+      if (el.appBody && el.appBody.classList && typeof el.appBody.classList.toggle === "function") {
+        el.appBody.classList.toggle("is-path-mode", isPath);
+      }
       if (el.pathFooter) el.pathFooter.hidden = !isPath;
       if (el.modeCatalogBtn) {
         el.modeCatalogBtn.classList.toggle("is-active", !isPath);
@@ -654,6 +704,7 @@
       renderChips();
       renderCatalog();
       renderExperimentStructure(getCurrentExperiment());
+      renderTheoryTabs();
       renderModeAndPath();
     }
 
@@ -853,10 +904,33 @@
           node.open = state.lfAllOpen;
         });
         syncLfButtonFromDom(state.lfAllOpen);
+        if (state.lfAllOpen) {
+          state.theoryTab = "lf";
+          renderTheoryTabs({ scrollSelected: true });
+        }
       },
       setMode(mode) {
         state.mode = mode === "path" ? "path" : "catalog";
         renderModeAndPath();
+      },
+      setTheoryTab(tabId, { focus = false } = {}) {
+        const valid = ["particle", "lab", "lf"];
+        if (!valid.includes(tabId)) return;
+        state.theoryTab = tabId;
+        renderTheoryTabs({ scrollSelected: true });
+        if (tabId === "lf" && el.lfContainer && typeof el.lfContainer.querySelector === "function") {
+          const lfBox = el.lfContainer.querySelector("details.lf-box");
+          if (lfBox && !lfBox.open) {
+            lfBox.open = true;
+            syncLfButtonFromDom();
+          }
+        }
+        if (focus && el.theoryTablist && typeof el.theoryTablist.querySelector === "function") {
+          const tabBtn = el.theoryTablist.querySelector(`[data-theory-tab="${tabId}"]`);
+          if (tabBtn && typeof tabBtn.focus === "function") {
+            tabBtn.focus();
+          }
+        }
       },
       stepLearningPath(delta) {
         const idx = Math.max(0, learningPathIds.indexOf(state.lab.experimentId));
@@ -960,6 +1034,44 @@
         const trigger = event.target.closest && event.target.closest("[data-open-molecules]");
         if (!trigger) return;
         controller.openMoleculeModal();
+      });
+    }
+
+    if (el.theoryTablist) {
+      el.theoryTablist.addEventListener("click", (event) => {
+        const tab = event.target.closest && event.target.closest("[data-theory-tab]");
+        if (!tab) return;
+        controller.setTheoryTab(tab.getAttribute("data-theory-tab"));
+      });
+
+      el.theoryTablist.addEventListener("keydown", (event) => {
+        const hasNativeFocusgroup =
+          typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "focusGroup");
+        if (hasNativeFocusgroup) return;
+        const tabs = Array.from(
+          el.theoryTablist.querySelectorAll ? el.theoryTablist.querySelectorAll("[data-theory-tab]") : []
+        );
+        if (tabs.length === 0) return;
+        const currentIdx = Math.max(
+          0,
+          tabs.findIndex((t) => t.getAttribute("data-theory-tab") === state.theoryTab)
+        );
+        let nextIdx = null;
+        if (event.key === "ArrowRight") nextIdx = (currentIdx + 1) % tabs.length;
+        else if (event.key === "ArrowLeft") nextIdx = (currentIdx - 1 + tabs.length) % tabs.length;
+        else if (event.key === "Home") nextIdx = 0;
+        else if (event.key === "End") nextIdx = tabs.length - 1;
+        if (nextIdx === null) return;
+        event.preventDefault();
+        controller.setTheoryTab(tabs[nextIdx].getAttribute("data-theory-tab"), { focus: true });
+      });
+    }
+
+    if (el.theoryTabPanels) {
+      el.theoryTabPanels.addEventListener("beforematch", (event) => {
+        const panel = event.target && event.target.closest && event.target.closest("[data-theory-panel]");
+        if (!panel) return;
+        controller.setTheoryTab(panel.getAttribute("data-theory-panel"));
       });
     }
 

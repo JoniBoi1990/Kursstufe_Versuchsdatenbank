@@ -26,13 +26,23 @@ test("index.html meets offline file://, accessibility, and DOM contract", () => 
     "lab-panel",
     "theory-panel",
     "experiment-header",
+    "app-body",
     "sample-buttons",
+    "sample-formula-hint",
     "reagent-btn",
     "reset-btn",
     "temp-control-container",
     "lab-procedure-container",
     "vessel-stage",
     "lab-observation",
+    "theory-tablist",
+    "theory-tab-panels",
+    "tab-particle",
+    "tab-lab",
+    "tab-lf",
+    "tabpanel-particle",
+    "tabpanel-lab",
+    "tabpanel-lf",
     "summary-card",
     "particle-stage",
     "lf-container",
@@ -57,6 +67,10 @@ test("index.html meets offline file://, accessibility, and DOM contract", () => 
   assert.match(html, /<form\s+method="dialog">/i);
   assert.doesNotMatch(html, /role="dialog"/i);
   assert.doesNotMatch(html, /aria-modal/i);
+  assert.match(html, /class="catalog-sidebar"/);
+  assert.match(html, /role="tablist"[^>]*focusgroup="tablist nomemory"/i);
+  assert.doesNotMatch(html, /role="tab"[^>]*aria-controls/i);
+  assert.match(html, /hidden="until-found"/i);
   assert.match(html, /assets\/birklehof_logo\.png/);
   assert.match(html, /assets\/mint_logo\.png/);
 });
@@ -91,4 +105,13 @@ test("style.css implements Modern Web Guidance for dark-mode, accordion, respons
   assert.match(css, /@keyframes\s+precipPileGrow\b/);
   assert.match(css, /@keyframes\s+precipSettle\b/);
   assert.match(css, /@keyframes\s+mirrorRise\b/);
+
+  assert.match(css, /\.app-body\b/);
+  assert.match(css, /\.catalog-sidebar\b/);
+  assert.match(css, /\.theory-tablist\b/);
+  assert.match(css, /\[aria-selected="true"\]/);
+  assert.match(css, /border-block-end:/);
+  assert.match(css, /\.theory-tab-panels\b/);
+  assert.match(css, /\.theory-tab-panels\s*>\s*\[role="tabpanel"\]\[hidden\][\s\S]*?pointer-events:\s*none[\s\S]*?align-self:\s*start/);
+  assert.match(css, /\.theory-tab-panels\s*>\s*\[role="tabpanel"\]:not\(\[hidden\]\)[\s\S]*?z-index:\s*1/);
 });

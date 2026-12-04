@@ -16,8 +16,8 @@
     <header class="app-header">
       <div class="brand-group">
         <div class="logo-pair">
-          <img src="assets/birklehof_logo.png" alt="Logo Schule Birklehof" width="44" height="44" class="brand-logo">
-          <img src="assets/mint_logo.png" alt="MINT-Logo" width="44" height="44" class="brand-logo brand-logo-mint">
+          <img src="assets/birklehof_logo.png" alt="Logo Schule Birklehof" width="34" height="34" class="brand-logo">
+          <img src="assets/mint_logo.png" alt="MINT-Logo" width="48" height="34" class="brand-logo brand-logo-mint">
         </div>
         <div class="title-block">
           <h1>Versuchsdatenbank Kursstufe Chemie</h1>
@@ -31,7 +31,7 @@
           <button id="mode-path-btn" type="button" class="mode-btn" aria-pressed="false">Lernpfad</button>
         </div>
         <button id="lf-toggle-btn" type="button" class="lf-toggle-btn" aria-expanded="false">
-          LF-Vertiefungen: Eingeklappt (BF)
+          LF: Aus (BF)
         </button>
         <button id="theme-toggle-btn" type="button" class="ghost-btn theme-btn" aria-label="Farbschema umschalten">
           🌗 Design
@@ -39,50 +39,73 @@
       </div>
     </header>
 
-    <section id="catalog-controls" class="catalog-shell" aria-label="Versuchskatalog und Filter">
-      <div class="filter-bar">
+    <div id="app-body" class="app-body">
+      <aside id="catalog-controls" class="catalog-sidebar" aria-label="Versuchskatalog und Filter">
         <label class="search-field" for="search-input">
           <span class="sr-only">Versuche durchsuchen</span>
-          <input id="search-input" type="search" placeholder="Suche nach Nachweis, Stoff oder #Tag (z. B. Silber, #Redox)…" autocomplete="off">
+          <input id="search-input" type="search" placeholder="Suchen (z. B. Silber, #Redox)…" autocomplete="off">
         </label>
-        <div id="category-chips" class="chip-row" role="group" aria-label="Themen- und Schlagwortfilter"></div>
-      </div>
-      <div id="experiment-grid" class="experiment-grid" role="list" aria-label="Verfügbare Versuche"></div>
-    </section>
+        <div id="category-chips" class="chip-row" role="group" aria-label="Themenfilter"></div>
+        <div id="experiment-grid" class="experiment-list" role="list" aria-label="Verfügbare Versuche"></div>
+      </aside>
 
-    <main id="lab-workspace" class="workspace-shell">
-      <div class="split-layout">
-        <section id="lab-panel" class="panel lab-panel" aria-label="Interaktiver Versuchsstand">
-          <header id="experiment-header" class="experiment-header">
-            <h2 id="experiment-title">Versuch wird geladen…</h2>
-          </header>
+      <main id="lab-workspace" class="workspace-shell">
+        <div class="split-layout">
+          <section id="lab-panel" class="panel lab-panel" aria-label="Interaktiver Versuchsstand">
+            <header id="experiment-header" class="experiment-header">
+              <h2 id="experiment-title">Versuch wird geladen…</h2>
+            </header>
 
-          <div class="control-block">
-            <span class="control-label">1. Probe wählen</span>
-            <div id="sample-buttons" class="sample-grid" role="group" aria-label="Probenauswahl"></div>
-          </div>
+            <div id="vessel-stage" class="vessel-stage"></div>
+            <p id="lab-observation" class="observation-banner" aria-live="polite"></p>
 
-          <div class="control-block">
-            <span class="control-label">2. Durchführung</span>
-            <div class="action-row">
-              <button id="reagent-btn" type="button" class="primary-btn">Reagenz zugeben</button>
-              <button id="reset-btn" type="button" class="ghost-btn">Neuer Ansatz</button>
+            <div class="control-block">
+              <div class="control-label-row">
+                <span class="control-label">1. Probe wählen</span>
+                <span id="sample-formula-hint" class="sample-formula-hint"></span>
+              </div>
+              <div id="sample-buttons" class="sample-grid" role="group" aria-label="Probenauswahl"></div>
             </div>
-            <div id="temp-control-container" class="temp-control"></div>
-            <div id="lab-procedure-container" class="lab-procedure-container"></div>
-          </div>
 
-          <div id="vessel-stage" class="vessel-stage"></div>
-          <p id="lab-observation" class="observation-banner" aria-live="polite"></p>
-        </section>
+            <div class="control-block">
+              <span class="control-label">2. Durchführung</span>
+              <div class="action-row">
+                <button id="reagent-btn" type="button" class="primary-btn">Reagenz zugeben</button>
+                <div id="temp-control-container" class="temp-control"></div>
+                <button id="reset-btn" type="button" class="ghost-btn" aria-label="Neuer Ansatz">↺ Reset</button>
+              </div>
+            </div>
+          </section>
 
-        <section id="theory-panel" class="panel theory-panel" aria-label="Theorie und Teilchenebene">
-          <div id="summary-card" class="summary-card"></div>
-          <div id="particle-stage" class="particle-stage"></div>
-          <div id="lf-container" class="lf-container"></div>
-        </section>
-      </div>
-    </main>
+          <section id="theory-panel" class="panel theory-panel" aria-label="Theorie und Teilchenebene">
+            <div id="theory-tablist" class="theory-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Theorie- und Laboransichten">
+              <button type="button" id="tab-particle" class="theory-tab" role="tab" aria-selected="true" focusgroupstart tabindex="0" data-theory-tab="particle">Teilchenebene</button>
+              <button type="button" id="tab-lab" class="theory-tab" role="tab" aria-selected="false" tabindex="-1" data-theory-tab="lab">Labor &amp; Überblick</button>
+              <button type="button" id="tab-lf" class="theory-tab theory-tab-lf" role="tab" aria-selected="false" tabindex="-1" data-theory-tab="lf"><span class="lf-tab-dot" aria-hidden="true"></span>LF-Vertiefung</button>
+            </div>
+
+            <div id="theory-tab-panels" class="theory-tab-panels">
+              <div id="tabpanel-particle" role="tabpanel" aria-labelledby="tab-particle" data-theory-panel="particle" tabindex="0">
+                <div class="theory-tab-inner">
+                  <div id="particle-stage" class="particle-stage"></div>
+                </div>
+              </div>
+              <div id="tabpanel-lab" role="tabpanel" aria-labelledby="tab-lab" data-theory-panel="lab" hidden="until-found">
+                <div class="theory-tab-inner">
+                  <div id="summary-card" class="summary-card"></div>
+                  <div id="lab-procedure-container" class="lab-procedure-container"></div>
+                </div>
+              </div>
+              <div id="tabpanel-lf" role="tabpanel" aria-labelledby="tab-lf" data-theory-panel="lf" hidden="until-found">
+                <div class="theory-tab-inner">
+                  <div id="lf-container" class="lf-container"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
 
     <footer id="learning-path-footer" class="path-footer" hidden>
       <div class="path-progress">

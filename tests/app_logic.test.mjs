@@ -617,3 +617,136 @@ test("molecule modal maintains chemical, atom-label, and reactant-vs-product coh
     }
   }
 });
+
+test("sidebar chips, 3-tab controller, auto-LF expansion, beforematch, and path mode work cleanly", () => {
+  const { db, App } = loadAppBundle();
+  const listeners = new Map();
+  const makeStub = (extra = {}) => {
+    const classes = new Set();
+    let html = "";
+    const el = {
+      textContent: "",
+      value: "",
+      max: 6,
+      hidden: false,
+      open: false,
+      disabled: false,
+      attributes: {},
+      classList: {
+        add(c) { classes.add(c); },
+        remove(c) { classes.delete(c); },
+        toggle(c, f) {
+          const next = f === undefined ? !classes.has(c) : Boolean(f);
+          if (next) classes.add(c);
+          else classes.delete(c);
+        },
+        contains(c) { return classes.has(c); }
+      },
+      setAttribute(k, v) { this.attributes[k] = String(v); },
+      getAttribute(k) { return this.attributes[k] ?? null; },
+      removeAttribute(k) { delete this.attributes[k]; },
+      toggleAttribute(k, f) {
+        if (f) this.attributes[k] = "";
+        else delete this.attributes[k];
+      },
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      querySelectorAll: () => [],
+      querySelector: () => null,
+      closest: () => null,
+      ...extra
+    };
+    Object.defineProperty(el, "innerHTML", {
+      get() { return html; },
+      set(v) { html = String(v); }
+    });
+    return el;
+  };
+
+  const tabStubs = ["particle", "lab", "lf"].map((id) =>
+    makeStub({
+      attributes: { "data-theory-tab": id, "aria-selected": String(id === "particle") }
+    })
+  );
+  const panelStubs = ["particle", "lab", "lf"].map((id) =>
+    makeStub({
+      hidden: id === "particle" ? false : "until-found",
+      attributes: { "data-theory-panel": id }
+    })
+  );
+  const lfBoxStub = makeStub({ open: false, matches: (sel) => sel === "details.lf-box" });
+  const elements = new Map([
+    ["theory-tablist", makeStub({ querySelectorAll: () => tabStubs, querySelector: (sel) => tabStubs.find((t) => sel.includes(t.getAttribute("data-theory-tab"))) || null })],
+    ["theory-tab-panels", makeStub({ querySelectorAll: () => panelStubs })],
+    ["lf-container", makeStub({ querySelector: (sel) => (sel === "details.lf-box" ? lfBoxStub : null) })]
+  ]);
+
+  const mockDoc = {
+    documentElement: makeStub(),
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, makeStub());
+      return elements.get(id);
+    },
+    querySelectorAll(sel) {
+      if (sel === "details.lf-box") return [lfBoxStub];
+      return [];
+    },
+    addEventListener() {}
+  };
+
+  const ctrl = App.initVersuchsDatenbank({ document: mockDoc, storage: null, db });
+
+  // 1. Only category chips (Alle, Kohlenhydrate, Proteine) — no duplicate #Tag chips
+  const chipsHtml = mockDoc.getElementById("category-chips").innerHTML;
+  assert.match(chipsHtml, /data-category="Alle"/);
+  assert.match(chipsHtml, /data-category="Kohlenhydrate"/);
+  assert.match(chipsHtml, /data-category="Proteine"/);
+  assert.doesNotMatch(chipsHtml, /data-category="#/);
+
+  // 2. Clean header without tag spam, 1-line sample pills, formula hint updated
+  assert.doesNotMatch(mockDoc.getElementById("experiment-header").innerHTML, /exp-meta-row/);
+  assert.ok(mockDoc.getElementById("sample-formula-hint").textContent.length > 0);
+
+  // 3. Theory tab switching updates aria-selected, hidden="until-found", and opens LF details
+  ctrl.setTheoryTab("lab");
+  assert.equal(ctrl.getState().theoryTab, "lab");
+  assert.equal(tabStubs[0].getAttribute("aria-selected"), "false");
+  assert.equal(tabStubs[1].getAttribute("aria-selected"), "true");
+  assert.equal(panelStubs[0].hidden, "until-found");
+  assert.equal(panelStubs[1].hidden, false);
+
+  ctrl.setTheoryTab("lf");
+  assert.equal(ctrl.getState().theoryTab, "lf");
+  assert.equal(tabStubs[2].getAttribute("aria-selected"), "true");
+  assert.equal(panelStubs[2].hidden, false);
+  assert.equal(lfBoxStub.open, true);
+
+  // 4. Find-in-page beforematch syncs hidden tab back to "particle"
+  const beforematchHandlers = listeners.get("beforematch") || [];
+  assert.ok(beforematchHandlers.length >= 1, "Expected beforematch listener on #theory-tab-panels");
+  beforematchHandlers[0]({
+    target: {
+      closest(sel) {
+        return sel === "[data-theory-panel]" ? panelStubs[0] : null;
+      }
+    }
+  });
+  assert.equal(ctrl.getState().theoryTab, "particle");
+  assert.equal(tabStubs[0].getAttribute("aria-selected"), "true");
+
+  // 5. Header LF toggle (true) switches to "lf" tab and opens details.lf-box; active panel clears [hidden]
+  lfBoxStub.open = false;
+  panelStubs[2].setAttribute("hidden", "until-found");
+  ctrl.toggleAllLf(true);
+  assert.equal(ctrl.getState().theoryTab, "lf");
+  assert.equal(lfBoxStub.open, true);
+  assert.equal(panelStubs[2].hidden, false);
+  assert.equal(panelStubs[2].getAttribute("hidden"), null);
+
+  // 6. Lernpfad mode hides sidebar and adds .is-path-mode on #app-body
+  ctrl.setMode("path");
+  assert.equal(mockDoc.getElementById("catalog-controls").hidden, true);
+  assert.equal(mockDoc.getElementById("app-body").classList.contains("is-path-mode"), true);
+});
