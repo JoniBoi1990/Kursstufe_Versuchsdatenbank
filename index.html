@@ -10,12 +10,19 @@
   <script defer src="data/proteine_nachweise.js"></script>
   <script defer src="data/kalorimetrie.js"></script>
   <script defer src="data/molecule_structures.js"></script>
+  <script defer src="data/galvanik_chem.js"></script>
+  <script defer src="data/galvanik_particles.js"></script>
+  <script defer src="data/galvanische_zellen.js"></script>
+  <script defer src="data/iodometrie.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
   <div class="app-shell">
     <header class="app-header">
       <div class="brand-group">
+        <button id="catalog-toggle-btn" type="button" class="catalog-toggle-btn" aria-expanded="false">
+          ☰ Katalog
+        </button>
         <div class="logo-pair">
           <img src="assets/birklehof_logo.png" alt="Logo Schule Birklehof" width="34" height="34" class="brand-logo">
           <img src="assets/mint_logo.png" alt="MINT-Logo" width="48" height="34" class="brand-logo brand-logo-mint">
@@ -26,10 +33,6 @@
       </div>
 
       <div class="header-actions">
-        <div class="mode-switch" role="group" aria-label="Nutzungsmodus wählen">
-          <button id="mode-catalog-btn" type="button" class="mode-btn is-active" aria-pressed="true">Datenbank</button>
-          <button id="mode-path-btn" type="button" class="mode-btn" aria-pressed="false">Lernpfad</button>
-        </div>
         <button id="lf-toggle-btn" type="button" class="lf-toggle-btn" aria-expanded="false">
           LF: Aus (BF)
         </button>
@@ -40,7 +43,12 @@
     </header>
 
     <div id="app-body" class="app-body">
+      <div id="catalog-backdrop" class="catalog-backdrop" hidden></div>
       <aside id="catalog-controls" class="catalog-sidebar" aria-label="Versuchskatalog und Filter">
+        <div class="catalog-drawer-head">
+          <span class="catalog-drawer-title">Versuchskatalog</span>
+          <button id="catalog-close-btn" type="button" class="ghost-btn catalog-close-btn" aria-label="Katalog schließen">✕</button>
+        </div>
         <label class="search-field" for="search-input">
           <span class="sr-only">Versuche durchsuchen</span>
           <input id="search-input" type="search" placeholder="Suchen (z. B. Silber, #Redox)…" autocomplete="off">
@@ -50,7 +58,7 @@
       </aside>
 
       <main id="lab-workspace" class="workspace-shell">
-        <div class="split-layout">
+        <div id="split-layout" class="split-layout">
           <section id="lab-panel" class="panel lab-panel" aria-label="Interaktiver Versuchsstand">
             <header id="experiment-header" class="experiment-header">
               <h2 id="experiment-title">Versuch wird geladen…</h2>
@@ -109,20 +117,13 @@
             </div>
           </section>
         </div>
+
+        <div id="workbench-view" class="workbench-view" hidden>
+          <section id="workbench-stage" class="panel wb-stage-panel" aria-label="Interaktive Labor-Werkbank"></section>
+          <section id="workbench-dock" class="panel wb-dock-panel" aria-label="Wissens-Dock: Messprotokoll, Labor und Theorie"></section>
+        </div>
       </main>
     </div>
-
-    <footer id="learning-path-footer" class="path-footer" hidden>
-      <div class="path-progress">
-        <span id="path-progress-text">Versuch 1 von 6</span>
-        <progress id="path-progress-bar" max="6" value="1"></progress>
-      </div>
-      <div class="path-actions">
-        <button id="mark-done-btn" type="button" class="secondary-btn">Als erprobt markieren</button>
-        <button id="prev-exp-btn" type="button" class="ghost-btn">← Vorheriger</button>
-        <button id="next-exp-btn" type="button" class="primary-btn">Nächster →</button>
-      </div>
-    </footer>
   </div>
 
   <dialog id="molecule-modal" class="molecule-modal" closedby="any" aria-labelledby="molecule-modal-title">

@@ -15,11 +15,16 @@ test("index.html meets offline file://, accessibility, and DOM contract", () => 
   assert.match(html, /<script\s+defer\s+src="data\/proteine_nachweise\.js"><\/script>/);
   assert.match(html, /<script\s+defer\s+src="data\/kalorimetrie\.js"><\/script>/);
   assert.match(html, /<script\s+defer\s+src="data\/molecule_structures\.js"><\/script>/);
+  assert.match(html, /<script\s+defer\s+src="data\/galvanik_chem\.js"><\/script>/);
+  assert.match(html, /<script\s+defer\s+src="data\/galvanik_particles\.js"><\/script>/);
+  assert.match(html, /<script\s+defer\s+src="data\/galvanische_zellen\.js"><\/script>/);
+  assert.match(html, /<script\s+defer\s+src="data\/iodometrie\.js"><\/script>/);
   assert.match(html, /<script\s+defer\s+src="app\.js"><\/script>/);
 
   for (const id of [
-    "mode-catalog-btn",
-    "mode-path-btn",
+    "catalog-toggle-btn",
+    "catalog-close-btn",
+    "catalog-backdrop",
     "lf-toggle-btn",
     "theme-toggle-btn",
     "catalog-controls",
@@ -27,6 +32,10 @@ test("index.html meets offline file://, accessibility, and DOM contract", () => 
     "category-chips",
     "experiment-grid",
     "lab-workspace",
+    "split-layout",
+    "workbench-view",
+    "workbench-stage",
+    "workbench-dock",
     "lab-panel",
     "theory-panel",
     "experiment-header",
@@ -53,12 +62,6 @@ test("index.html meets offline file://, accessibility, and DOM contract", () => 
     "particle-stage",
     "calorimetry-output",
     "lf-container",
-    "learning-path-footer",
-    "path-progress-text",
-    "path-progress-bar",
-    "mark-done-btn",
-    "prev-exp-btn",
-    "next-exp-btn",
     "molecule-modal",
     "molecule-modal-kicker",
     "molecule-modal-title",
@@ -124,4 +127,10 @@ test("style.css implements Modern Web Guidance for dark-mode, accordion, respons
   assert.match(css, /\.theory-tab-panels\s*>\s*\[role="tabpanel"\]:not\(\[hidden\]\)[\s\S]*?z-index:\s*1/);
   assert.match(css, /\.calo-metrics-grid\b/);
   assert.match(css, /\.calo-plot-svg\b/);
+  assert.match(css, /\.workbench-view\b/);
+  assert.match(css, /\.wb-split-stages\b/);
+  assert.match(css, /\.catalog-backdrop\b/);
+  assert.match(css, /button:disabled,\s*select:disabled[\s\S]*?cursor:\s*not-allowed/);
+  assert.match(css, /button\.wb-step-done:disabled/);
+  assert.match(css, /\.wb-lock-hint\b/);
 });

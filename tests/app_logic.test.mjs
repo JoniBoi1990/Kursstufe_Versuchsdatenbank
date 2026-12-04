@@ -12,11 +12,18 @@ function loadAppBundle() {
   const pr = fs.readFileSync(path.resolve(ROOT, "data/proteine_nachweise.js"), "utf8");
   const kal = fs.readFileSync(path.resolve(ROOT, "data/kalorimetrie.js"), "utf8");
   const mol = fs.readFileSync(path.resolve(ROOT, "data/molecule_structures.js"), "utf8");
+  const gchem = fs.readFileSync(path.resolve(ROOT, "data/galvanik_chem.js"), "utf8");
+  const gpart = fs.readFileSync(path.resolve(ROOT, "data/galvanik_particles.js"), "utf8");
+  const gz = fs.readFileSync(path.resolve(ROOT, "data/galvanische_zellen.js"), "utf8");
+  const iod = fs.readFileSync(path.resolve(ROOT, "data/iodometrie.js"), "utf8");
   const app = fs.readFileSync(path.resolve(ROOT, "app.js"), "utf8");
-  const sandbox = { window: {} };
+  const sandbox = { window: {}, console };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
-  vm.runInNewContext(kh + "\n" + pr + "\n" + kal + "\n" + mol + "\n" + app, sandbox);
+  vm.runInNewContext(
+    kh + "\n" + pr + "\n" + kal + "\n" + mol + "\n" + gchem + "\n" + gpart + "\n" + gz + "\n" + iod + "\n" + app,
+    sandbox
+  );
   return {
     db: sandbox.VERSUCHS_DATENBANK,
     mol: sandbox.MOLECULE_STRUCTURES,
@@ -26,7 +33,11 @@ function loadAppBundle() {
 
 test("filterExperiments matches category, tags, and text queries", () => {
   const { db, App } = loadAppBundle();
-  assert.equal(App.filterExperiments(db.experiments, { query: "", category: "Alle" }).length, 7);
+  assert.equal(App.filterExperiments(db.experiments, { query: "", category: "Alle" }).length, 9);
+  assert.deepEqual(
+    Array.from(App.filterExperiments(db.experiments, { query: "", category: "Elektrochemie" }), (e) => e.id),
+    ["galvanische-zellen", "iodometrie"]
+  );
   assert.deepEqual(
     Array.from(App.filterExperiments(db.experiments, { query: "", category: "Proteine" }), (e) => e.id),
     ["ninhydrin-nachweis", "biuret-probe"]
@@ -41,7 +52,7 @@ test("filterExperiments matches category, tags, and text queries", () => {
   );
   assert.deepEqual(
     Array.from(App.filterExperiments(db.experiments, { query: "", category: "Alle", includeLf: false }), (e) => e.id),
-    ["god-test", "benedict-probe", "iod-probe", "ninhydrin-nachweis", "biuret-probe"]
+    ["god-test", "benedict-probe", "iod-probe", "ninhydrin-nachweis", "biuret-probe", "galvanische-zellen"]
   );
 });
 
@@ -113,7 +124,7 @@ test("renderVesselSvg depicts precipitates, silver mirrors, and test strips accu
   assert.match(godSvg, /data-apparatus="test-strip"/);
 });
 
-test("controller state helpers and initVersuchsDatenbank wire sample reset, decoupled LF toggle, and learning path", () => {
+test("controller state helpers and initVersuchsDatenbank wire sample reset, decoupled LF toggle, and catalog toggle", () => {
   const { db, App } = loadAppBundle();
   const initial = App.createLabState(db.experiments[1]);
   assert.equal(initial.experimentId, "benedict-probe");
@@ -151,26 +162,38 @@ test("controller state helpers and initVersuchsDatenbank wire sample reset, deco
     open: false,
     matches(sel) { return sel === "details.lf-box"; }
   };
-  const makeEl = () => ({
-    innerHTML: "",
-    textContent: "",
-    value: "",
-    max: 6,
-    hidden: false,
-    open: false,
-    disabled: false,
-    classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
-    dataset: {},
-    attributes: {},
-    setAttribute(k, v) { this.attributes[k] = String(v); },
-    getAttribute(k) { return this.attributes[k] ?? null; },
-    addEventListener() {},
-    querySelectorAll(sel) {
-      if (sel === "details.lf-box") return [lfDetailsMock];
-      return [];
-    },
-    closest: () => null
-  });
+  const makeEl = () => {
+    const classes = new Set();
+    return {
+      innerHTML: "",
+      textContent: "",
+      value: "",
+      max: 6,
+      hidden: false,
+      open: false,
+      disabled: false,
+      classList: {
+        add(c) { classes.add(c); },
+        remove(c) { classes.delete(c); },
+        toggle(c, f) {
+          const next = f === undefined ? !classes.has(c) : Boolean(f);
+          if (next) classes.add(c);
+          else classes.delete(c);
+        },
+        contains(c) { return classes.has(c); }
+      },
+      dataset: {},
+      attributes: {},
+      setAttribute(k, v) { this.attributes[k] = String(v); },
+      getAttribute(k) { return this.attributes[k] ?? null; },
+      addEventListener() {},
+      querySelectorAll(sel) {
+        if (sel === "details.lf-box") return [lfDetailsMock];
+        return [];
+      },
+      closest: () => null
+    };
+  };
   const elements = new Map();
   const mockDoc = {
     documentElement: makeEl(),
@@ -215,11 +238,18 @@ test("controller state helpers and initVersuchsDatenbank wire sample reset, deco
   assert.equal(mockDoc.getElementById("lf-toggle-btn").getAttribute("aria-expanded"), "true");
   assert.equal(mockDoc.getElementById("lf-toggle-btn").textContent, "LF: Aktiv");
 
-  ctrl.setMode("path");
-  assert.equal(mockDoc.getElementById("catalog-controls").hidden, true);
-  assert.equal(mockDoc.getElementById("learning-path-footer").hidden, false);
-  ctrl.stepLearningPath(1);
-  assert.equal(ctrl.getState().lab.experimentId, "tollens-probe");
+  assert.equal(ctrl.getState().drawerOpen, false);
+  assert.equal(mockDoc.getElementById("catalog-toggle-btn").getAttribute("aria-expanded"), "false");
+  assert.equal(mockDoc.getElementById("catalog-backdrop").hidden, true);
+  ctrl.toggleCatalog(true);
+  assert.equal(ctrl.getState().drawerOpen, true);
+  assert.equal(mockDoc.getElementById("catalog-toggle-btn").getAttribute("aria-expanded"), "true");
+  assert.equal(mockDoc.getElementById("catalog-backdrop").hidden, false);
+  assert.equal(mockDoc.getElementById("catalog-controls").classList.contains("is-drawer-open"), true);
+  ctrl.toggleCatalog(false);
+  assert.equal(ctrl.getState().drawerOpen, false);
+  assert.equal(mockDoc.getElementById("catalog-toggle-btn").getAttribute("aria-expanded"), "false");
+  assert.equal(mockDoc.getElementById("catalog-backdrop").hidden, true);
 
   // toggleTheme from "auto" flips away from dark when prefers-color-scheme: dark matches
   const kh = fs.readFileSync(path.resolve(ROOT, "data/kh_nachweise.js"), "utf8");
@@ -628,7 +658,7 @@ test("molecule modal maintains chemical, atom-label, and reactant-vs-product coh
   }
 });
 
-test("sidebar chips, 3-tab controller, auto-LF expansion, beforematch, and path mode work cleanly", () => {
+test("sidebar chips, 3-tab controller, auto-LF expansion, beforematch, and workbench switching work cleanly", () => {
   const { db, App } = loadAppBundle();
   const listeners = new Map();
   const makeStub = (extra = {}) => {
@@ -779,8 +809,13 @@ test("sidebar chips, 3-tab controller, auto-LF expansion, beforematch, and path 
   assert.equal(ctrl.getState().lab.experimentId, "god-test");
   assert.doesNotMatch(mockDoc.getElementById("experiment-grid").innerHTML, /data-exp-id="kalorimetrie"/);
 
-  // 6. Lernpfad mode hides sidebar and adds .is-path-mode on #app-body
-  ctrl.setMode("path");
-  assert.equal(mockDoc.getElementById("catalog-controls").hidden, true);
-  assert.equal(mockDoc.getElementById("app-body").classList.contains("is-path-mode"), true);
+  // 6. Switching to workbench experiment (galvanische-zellen) activates #workbench-view and overlay drawer mode
+  ctrl.selectExperiment("galvanische-zellen");
+  assert.equal(mockDoc.getElementById("split-layout").hidden, true);
+  assert.equal(mockDoc.getElementById("workbench-view").hidden, false);
+  assert.equal(mockDoc.getElementById("app-body").classList.contains("is-workbench-mode"), true);
+  assert.equal(mockDoc.getElementById("catalog-toggle-btn").getAttribute("aria-expanded"), "false");
+  ctrl.toggleCatalog(true);
+  assert.equal(mockDoc.getElementById("catalog-backdrop").hidden, false);
+  assert.equal(mockDoc.getElementById("catalog-controls").classList.contains("is-drawer-open"), true);
 });

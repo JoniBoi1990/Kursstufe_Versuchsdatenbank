@@ -244,10 +244,6 @@
     const orderedExperiments = [...database.experiments].sort(
       (a, b) => (a.learningPathOrder || 99) - (b.learningPathOrder || 99)
     );
-    const learningPathIds =
-      database.learningPaths && database.learningPaths[0] && Array.isArray(database.learningPaths[0].experimentIds)
-        ? database.learningPaths[0].experimentIds.filter((id) => orderedExperiments.some((e) => e.id === id))
-        : orderedExperiments.map((e) => e.id);
 
     let doneSet;
     try {
@@ -258,10 +254,10 @@
     }
 
     const state = {
-      mode: "catalog", // "catalog" | "path"
       theoryTab: "particle", // "particle" | "lab" | "lf"
       query: "",
       category: "Alle",
+      drawerOpen: false,
       lfAllOpen: store.get(STORAGE_KEYS.lfOpen, "false") === "true",
       theme: store.get(STORAGE_KEYS.theme, "auto"),
       lab: createLabState(orderedExperiments[0]),
@@ -285,16 +281,23 @@
       doneIds: doneSet
     };
 
+    let activeWorkbenchInstance = null;
+
     const el = {
       appBody: targetDoc.getElementById("app-body"),
-      modeCatalogBtn: targetDoc.getElementById("mode-catalog-btn"),
-      modePathBtn: targetDoc.getElementById("mode-path-btn"),
+      catalogToggleBtn: targetDoc.getElementById("catalog-toggle-btn"),
+      catalogCloseBtn: targetDoc.getElementById("catalog-close-btn"),
+      catalogBackdrop: targetDoc.getElementById("catalog-backdrop"),
       lfToggleBtn: targetDoc.getElementById("lf-toggle-btn"),
       themeToggleBtn: targetDoc.getElementById("theme-toggle-btn"),
       catalogControls: targetDoc.getElementById("catalog-controls"),
       searchInput: targetDoc.getElementById("search-input"),
       categoryChips: targetDoc.getElementById("category-chips"),
       experimentGrid: targetDoc.getElementById("experiment-grid"),
+      splitLayout: targetDoc.getElementById("split-layout"),
+      workbenchView: targetDoc.getElementById("workbench-view"),
+      workbenchStage: targetDoc.getElementById("workbench-stage"),
+      workbenchDock: targetDoc.getElementById("workbench-dock"),
       experimentHeader: targetDoc.getElementById("experiment-header"),
       standardLabView: targetDoc.getElementById("standard-lab-view"),
       calorimetryControls: targetDoc.getElementById("calorimetry-controls"),
@@ -313,12 +316,6 @@
       particleStage: targetDoc.getElementById("particle-stage"),
       calorimetryOutput: targetDoc.getElementById("calorimetry-output"),
       lfContainer: targetDoc.getElementById("lf-container"),
-      pathFooter: targetDoc.getElementById("learning-path-footer"),
-      pathProgressText: targetDoc.getElementById("path-progress-text"),
-      pathProgressBar: targetDoc.getElementById("path-progress-bar"),
-      markDoneBtn: targetDoc.getElementById("mark-done-btn"),
-      prevExpBtn: targetDoc.getElementById("prev-exp-btn"),
-      nextExpBtn: targetDoc.getElementById("next-exp-btn"),
       moleculeModal: targetDoc.getElementById("molecule-modal"),
       moleculeModalKicker: targetDoc.getElementById("molecule-modal-kicker"),
       moleculeModalTitle: targetDoc.getElementById("molecule-modal-title"),
@@ -335,11 +332,23 @@
       return orderedExperiments.filter((e) => state.lfAllOpen || e.level !== "LF");
     }
 
-    function getVisibleLearningPathIds() {
-      return learningPathIds.filter((id) => {
-        const exp = orderedExperiments.find((e) => e.id === id);
-        return Boolean(exp) && (state.lfAllOpen || exp.level !== "LF");
-      });
+    function syncCatalogUi() {
+      const exp = getCurrentExperiment();
+      const isWorkbench = Boolean(exp && exp.workspaceMode === "workbench");
+      const drawerOpen = Boolean(state.drawerOpen);
+
+      if (el.appBody && el.appBody.classList) {
+        el.appBody.classList.toggle("is-workbench-mode", isWorkbench);
+      }
+      if (el.catalogControls && el.catalogControls.classList) {
+        el.catalogControls.classList.toggle("is-drawer-open", drawerOpen);
+      }
+      if (el.catalogBackdrop) {
+        el.catalogBackdrop.hidden = !drawerOpen;
+      }
+      if (el.catalogToggleBtn && typeof el.catalogToggleBtn.setAttribute === "function") {
+        el.catalogToggleBtn.setAttribute("aria-expanded", String(drawerOpen));
+      }
     }
 
     function applyTheme() {
@@ -475,6 +484,36 @@
     }
 
     function renderExperimentStructure(exp) {
+      if (activeWorkbenchInstance && typeof activeWorkbenchInstance.destroy === "function") {
+        activeWorkbenchInstance.destroy();
+        activeWorkbenchInstance = null;
+      }
+
+      const isWorkbench = exp.workspaceMode === "workbench";
+      if (el.splitLayout) el.splitLayout.hidden = isWorkbench;
+      if (el.workbenchView) el.workbenchView.hidden = !isWorkbench;
+
+      if (isWorkbench) {
+        state.drawerOpen = false;
+        syncCatalogUi();
+        if (el.workbenchStage) el.workbenchStage.innerHTML = "";
+        if (el.workbenchDock) el.workbenchDock.innerHTML = "";
+        const wbApi = root.WORKBENCH_MODULES && root.WORKBENCH_MODULES[exp.id];
+        if (wbApi && typeof wbApi.mount === "function") {
+          activeWorkbenchInstance = wbApi.mount({
+            stageEl: el.workbenchStage,
+            dockEl: el.workbenchDock,
+            getLfActive: () => state.lfAllOpen,
+            store,
+            doc: targetDoc
+          });
+        }
+        syncLfButton();
+        return;
+      }
+
+      syncCatalogUi();
+
       if (el.experimentHeader) {
         el.experimentHeader.innerHTML = `<h2 id="experiment-title">${escapeHtml(exp.title)}</h2>
           <p class="subtitle">${escapeHtml(exp.subtitle)}</p>`;
@@ -891,52 +930,13 @@
       }
     }
 
-    function renderModeAndPath() {
-      const isPath = state.mode === "path";
-      if (el.catalogControls) el.catalogControls.hidden = isPath;
-      if (el.appBody && el.appBody.classList && typeof el.appBody.classList.toggle === "function") {
-        el.appBody.classList.toggle("is-path-mode", isPath);
-      }
-      if (el.pathFooter) el.pathFooter.hidden = !isPath;
-      if (el.modeCatalogBtn) {
-        el.modeCatalogBtn.classList.toggle("is-active", !isPath);
-        el.modeCatalogBtn.setAttribute("aria-pressed", String(!isPath));
-      }
-      if (el.modePathBtn) {
-        el.modePathBtn.classList.toggle("is-active", isPath);
-        el.modePathBtn.setAttribute("aria-pressed", String(isPath));
-      }
-
-      const visiblePathIds = getVisibleLearningPathIds();
-      const idx = Math.max(0, visiblePathIds.indexOf(state.lab.experimentId));
-      const total = visiblePathIds.length;
-      const visibleDoneCount = visiblePathIds.filter((id) => state.doneIds.has(id)).length;
-      if (el.pathProgressText) {
-        el.pathProgressText.textContent = `Versuch ${idx + 1} von ${total} (${visibleDoneCount}/${total} erprobt)`;
-      }
-      if (el.pathProgressBar) {
-        el.pathProgressBar.max = total;
-        el.pathProgressBar.value = idx + 1;
-      }
-      if (el.prevExpBtn && typeof el.prevExpBtn.setAttribute === "function") {
-        el.prevExpBtn.setAttribute("aria-disabled", String(idx <= 0));
-      }
-      if (el.nextExpBtn && typeof el.nextExpBtn.setAttribute === "function") {
-        el.nextExpBtn.setAttribute("aria-disabled", String(idx >= total - 1));
-      }
-      if (el.markDoneBtn) {
-        const isDone = state.doneIds.has(state.lab.experimentId);
-        el.markDoneBtn.textContent = isDone ? "✓ Erprobt" : "Als erprobt markieren";
-      }
-    }
-
     function renderAll() {
       applyTheme();
       renderChips();
       renderCatalog();
       renderExperimentStructure(getCurrentExperiment());
       renderTheoryTabs();
-      renderModeAndPath();
+      syncCatalogUi();
     }
 
     function saveDoneIds() {
@@ -1098,10 +1098,10 @@
         const target = orderedExperiments.find((e) => e.id === experimentId);
         if (!target) return;
         state.lab = createLabState(target);
+        state.drawerOpen = false;
         preserveScroll(() => {
           renderCatalog();
           renderExperimentStructure(target);
-          renderModeAndPath();
         });
       },
       selectSample(sampleId) {
@@ -1116,7 +1116,6 @@
         preserveScroll(() => {
           renderCatalog();
           updateExperimentState();
-          renderModeAndPath();
         });
       },
       toggleHeat() {
@@ -1126,6 +1125,15 @@
       resetLab() {
         state.lab = reduceLabState(state.lab, { type: "reset" });
         updateExperimentState();
+      },
+      toggleCatalog(forceOpen) {
+        state.drawerOpen = typeof forceOpen === "boolean" ? forceOpen : !state.drawerOpen;
+        syncCatalogUi();
+      },
+      getWorkbenchState() {
+        return activeWorkbenchInstance && typeof activeWorkbenchInstance.getInternalState === "function"
+          ? activeWorkbenchInstance.getInternalState()
+          : null;
       },
       toggleAllLf(forcedState) {
         state.lfAllOpen = typeof forcedState === "boolean" ? forcedState : !state.lfAllOpen;
@@ -1137,7 +1145,6 @@
         syncLfButton();
         renderChips();
         renderCatalog();
-        renderModeAndPath();
         if (!state.lfAllOpen && getCurrentExperiment().level === "LF") {
           const fallback = getVisibleExperiments()[0];
           if (fallback) {
@@ -1145,14 +1152,13 @@
           }
           return;
         }
-        if (state.lfAllOpen) {
+        if (activeWorkbenchInstance && typeof activeWorkbenchInstance.onLfChange === "function") {
+          activeWorkbenchInstance.onLfChange(state.lfAllOpen);
+        }
+        if (state.lfAllOpen && getCurrentExperiment().workspaceMode !== "workbench") {
           state.theoryTab = "lf";
           renderTheoryTabs({ scrollSelected: true });
         }
-      },
-      setMode(mode) {
-        state.mode = mode === "path" ? "path" : "catalog";
-        renderModeAndPath();
       },
       setTheoryTab(tabId, { focus = false } = {}) {
         const valid = ["particle", "lab", "lf"];
@@ -1172,23 +1178,6 @@
           }
         }
       },
-      stepLearningPath(delta) {
-        const visiblePathIds = getVisibleLearningPathIds();
-        const idx = Math.max(0, visiblePathIds.indexOf(state.lab.experimentId));
-        const nextIdx = Math.max(0, Math.min(visiblePathIds.length - 1, idx + delta));
-        if (nextIdx === idx || !visiblePathIds[nextIdx]) return;
-        controller.selectExperiment(visiblePathIds[nextIdx]);
-      },
-      toggleCompleted() {
-        if (state.doneIds.has(state.lab.experimentId)) {
-          state.doneIds.delete(state.lab.experimentId);
-        } else {
-          state.doneIds.add(state.lab.experimentId);
-        }
-        saveDoneIds();
-        renderCatalog();
-        renderModeAndPath();
-      },
       toggleTheme() {
         const prefersDark =
           typeof root.matchMedia === "function" && root.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -1196,6 +1185,9 @@
         state.theme = currentlyDark ? "light" : "dark";
         store.set(STORAGE_KEYS.theme, state.theme);
         applyTheme();
+        if (activeWorkbenchInstance && typeof activeWorkbenchInstance.onThemeChange === "function") {
+          activeWorkbenchInstance.onThemeChange();
+        }
       },
       openMoleculeModal(sampleIdOverride) {
         if (!el.moleculeModal) return;
@@ -1284,7 +1276,6 @@
             state.doneIds.add("kalorimetrie");
             saveDoneIds();
             renderCatalog();
-            renderModeAndPath();
           }
         } catch (err) {
           cs.result = null;
@@ -1296,15 +1287,24 @@
     };
 
     // DOM Event Wiring
-    if (el.modeCatalogBtn) el.modeCatalogBtn.addEventListener("click", () => controller.setMode("catalog"));
-    if (el.modePathBtn) el.modePathBtn.addEventListener("click", () => controller.setMode("path"));
+    if (el.catalogToggleBtn) el.catalogToggleBtn.addEventListener("click", () => controller.toggleCatalog());
+    if (el.catalogCloseBtn) el.catalogCloseBtn.addEventListener("click", () => controller.toggleCatalog(false));
+    if (el.catalogBackdrop) el.catalogBackdrop.addEventListener("click", () => controller.toggleCatalog(false));
     if (el.lfToggleBtn) el.lfToggleBtn.addEventListener("click", () => controller.toggleAllLf());
     if (el.themeToggleBtn) el.themeToggleBtn.addEventListener("click", () => controller.toggleTheme());
     if (el.reagentBtn) el.reagentBtn.addEventListener("click", () => controller.addReagent());
     if (el.resetBtn) el.resetBtn.addEventListener("click", () => controller.resetLab());
-    if (el.markDoneBtn) el.markDoneBtn.addEventListener("click", () => controller.toggleCompleted());
-    if (el.prevExpBtn) el.prevExpBtn.addEventListener("click", () => controller.stepLearningPath(-1));
-    if (el.nextExpBtn) el.nextExpBtn.addEventListener("click", () => controller.stepLearningPath(1));
+
+    if (typeof targetDoc.addEventListener === "function") {
+      targetDoc.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && state.drawerOpen) {
+          controller.toggleCatalog(false);
+          if (el.catalogToggleBtn && typeof el.catalogToggleBtn.focus === "function") {
+            el.catalogToggleBtn.focus();
+          }
+        }
+      });
+    }
 
     if (el.searchInput) {
       el.searchInput.addEventListener("input", (event) => {

@@ -1,15 +1,15 @@
 # Interaktive Versuchsdatenbank Kursstufe Chemie (Schule Birklehof)
 
-> **Digitales Versuchskompendium & Nachschlagewerk für das Basisfach (BP 3.3.3) und Leistungsfach (BP 3.4.4)**  
-> Aktuelles Modul: **Nachweisreaktionen für Kohlenhydrate und Proteine** (GOD-Test, Benedict-Probe, Tollens-Probe, Iod-Probe, Ninhydrin-Nachweis, Biuret-Probe).
+> **Digitales Versuchskompendium & Nachschlagewerk für das Basisfach und Leistungsfach (Kursstufe Chemie BW)**  
+> Module: **Nachweisreaktionen (Kohlenhydrate & Proteine)**, **Kalorimetrie (Equal-Area-Auswertung)** sowie **Elektrochemie (Galvanische Zellen & Iodometrie)** im Werkbank-Layout.
 
 ---
 
 ## Didaktisches Konzept
 
-* **Datenbank-Modus (Versuchsplanung):** Lernende schlagen Spezifitäten, Bedingungen und molekulare Hintergründe gezielt nach und erproben Proben interaktiv, um anschließend **eigene Versuchsreihen selbst zu kombinieren** (bewusst ohne vorgefertigte Proben-×-Nachweis-Lösungsmatrix).
-* **Lernpfad-Modus (Asynchrones Arbeiten):** Sequenzielles Durcharbeiten aller Versuche Schritt für Schritt von zu Hause mit Fortschrittsanzeige (`localStorage`).
-* **BF / LF-Differenzierung:** Basiswissen steht knapp und bildstark im Vordergrund; Leistungsfach-Vertiefungen (Redox-Teilgleichungen mit Oxidationszahlen, koordinative Bindung/Komplexchemie, Keto-Enol-Tautomerie, Mutarotation, thermische Reversibilität) liegen in farblich abgesetzten, einzeln oder global über den Header aufklappbaren LF-Boxen.
+* **Kompaktes Kompendium & Labor-Werkbank:** Nachweise arbeiten im bewährten Split-Screen; komplexe Experimente (`Galvanische Zellen`, `Iodometrie`) nutzen das **Werkbank-+-Wissens-Dock-Layout** (große Experimentier- und Teilchenbühne oben, kompaktes Messprotokoll, Laboranleitung und Theorie/LF-Vertiefung darunter).
+* **Schul-iPad-Optimierung (Katalog-Drawer):** Über `☰ Katalog` lässt sich die Seitenleiste jederzeit ein- und ausklappen; auf dem iPad und bei Werkbank-Versuchen öffnet sie als platzsparender Slide-in-Drawer.
+* **BF / LF-Differenzierung:** Über `LF: Aus (BF)` / `LF: Aktiv` werden Leistungsfach-Module (`Tollens-Probe`, `Kalorimetrie`, `Iodometrie`) sowie LF-Teilmodelle in `Galvanische Zellen` (`Doppelschicht`, `Expertenmodus`, `Nernst-Gleichung`) gezielt ein- oder ausgeblendet.
 * **Einheitliche Polysaccharid-Modelle:** Polysaccharide (Amylose, Amylopektin/Glykogen, Cellulose) werden auf der Teilchenebene konsequent als **Ketten aus Sechsecken (= Glucose-Einheiten)** dargestellt.
 
 ---
@@ -25,12 +25,18 @@
 
 ```text
 Kursstufe_Versuchsdatenbank/
-├── index.html                  # App-Shell, Header (Modus, Suche, LF-Toggle, Theme), Split-Screen
-├── style.css                   # Responsive @container-Layout, Light/Dark Mode, LF-Accordion-Styling
-├── app.js                      # Katalog-/Lernpfad-Controller, Labor-Zustandsmaschine, SVG-Gefäße
+├── index.html                  # App-Shell, Header (Katalog-Toggle, LF-Toggle, Theme), Split & Werkbank
+├── style.css                   # Responsive @container-Layout, Drawer, Light/Dark Mode, Werkbank-Styling
+├── app.js                      # Katalog-Drawer-Controller, Labor-Zustandsmaschine, Werkbank-Lifecycle
 ├── data/
 │   ├── kh_nachweise.js         # GOD-Test, Benedict-Probe, Tollens-Probe, Iod-Probe
-│   └── proteine_nachweise.js   # Ninhydrin-Nachweis, Biuret-Probe
+│   ├── proteine_nachweise.js   # Ninhydrin-Nachweis, Biuret-Probe
+│   ├── molecule_structures.js  # Strukturformel-Dialog für Nachweisreaktionen
+│   ├── kalorimetrie.js         # Equal-Area-Auswertung für SparkVue-/Standard-CSVs (LF)
+│   ├── galvanik_chem.js        # Fachlogik für Galvanische Zellen, Doppelschicht & Nernst
+│   ├── galvanik_particles.js   # Echtzeit-Canvas-Engine (Teilchenebene & Doppelschicht-Labor)
+│   ├── galvanische_zellen.js   # Werkbank-Modul Galvanische Zellen (BF + LF)
+│   └── iodometrie.js           # Werkbank-Modul Iodometrie 1a & Rücktitration 1b (LF)
 ├── tests/                      # Automatisierte Node.js-Tests (node --test)
 └── assets/                     # birklehof_logo.png, mint_logo.png
 ```
