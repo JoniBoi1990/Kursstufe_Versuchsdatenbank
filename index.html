@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <title>Versuchsdatenbank Kursstufe Chemie · Kohlenhydrate &amp; Proteine</title>
+  <title>Versuchsdatenbank Kursstufe Chemie</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="data/kh_nachweise.js"></script>
   <script defer src="data/proteine_nachweise.js"></script>
+  <script defer src="data/kalorimetrie.js"></script>
   <script defer src="data/molecule_structures.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -21,7 +22,6 @@
         </div>
         <div class="title-block">
           <h1>Versuchsdatenbank Kursstufe Chemie</h1>
-          <p class="subtitle">Nachweisreaktionen für Kohlenhydrate &amp; Proteine (BF &amp; LF)</p>
         </div>
       </div>
 
@@ -56,25 +56,29 @@
               <h2 id="experiment-title">Versuch wird geladen…</h2>
             </header>
 
-            <div id="vessel-stage" class="vessel-stage"></div>
-            <p id="lab-observation" class="observation-banner" aria-live="polite"></p>
+            <div id="standard-lab-view" class="standard-lab-view">
+              <div id="vessel-stage" class="vessel-stage"></div>
+              <p id="lab-observation" class="observation-banner" aria-live="polite"></p>
 
-            <div class="control-block">
-              <div class="control-label-row">
-                <span class="control-label">1. Probe wählen</span>
-                <span id="sample-formula-hint" class="sample-formula-hint"></span>
+              <div class="control-block">
+                <div class="control-label-row">
+                  <span class="control-label">1. Probe wählen</span>
+                  <span id="sample-formula-hint" class="sample-formula-hint"></span>
+                </div>
+                <div id="sample-buttons" class="sample-grid" role="group" aria-label="Probenauswahl"></div>
               </div>
-              <div id="sample-buttons" class="sample-grid" role="group" aria-label="Probenauswahl"></div>
+
+              <div class="control-block">
+                <span class="control-label">2. Durchführung</span>
+                <div class="action-row">
+                  <button id="reagent-btn" type="button" class="primary-btn">Reagenz zugeben</button>
+                  <div id="temp-control-container" class="temp-control"></div>
+                  <button id="reset-btn" type="button" class="ghost-btn" aria-label="Neuer Ansatz">↺ Reset</button>
+                </div>
+              </div>
             </div>
 
-            <div class="control-block">
-              <span class="control-label">2. Durchführung</span>
-              <div class="action-row">
-                <button id="reagent-btn" type="button" class="primary-btn">Reagenz zugeben</button>
-                <div id="temp-control-container" class="temp-control"></div>
-                <button id="reset-btn" type="button" class="ghost-btn" aria-label="Neuer Ansatz">↺ Reset</button>
-              </div>
-            </div>
+            <div id="calorimetry-controls" class="calorimetry-controls" hidden></div>
           </section>
 
           <section id="theory-panel" class="panel theory-panel" aria-label="Theorie und Teilchenebene">
@@ -88,6 +92,7 @@
               <div id="tabpanel-particle" role="tabpanel" aria-labelledby="tab-particle" data-theory-panel="particle" tabindex="0">
                 <div class="theory-tab-inner">
                   <div id="particle-stage" class="particle-stage"></div>
+                  <div id="calorimetry-output" class="calorimetry-output" hidden></div>
                 </div>
               </div>
               <div id="tabpanel-lab" role="tabpanel" aria-labelledby="tab-lab" data-theory-panel="lab" hidden="until-found">

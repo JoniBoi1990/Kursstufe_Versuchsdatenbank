@@ -2,14 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 test("index.html meets offline file://, accessibility, and DOM contract", () => {
-  const html = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/index.html"), "utf8");
+  const html = fs.readFileSync(path.resolve(ROOT, "index.html"), "utf8");
   assert.match(html, /<meta\s+name="color-scheme"\s+content="light dark"/i);
   assert.doesNotMatch(html, /<(script|link)[^>]+https?:\/\//i);
   assert.doesNotMatch(html, /<table\b/i);
   assert.match(html, /<script\s+defer\s+src="data\/kh_nachweise\.js"><\/script>/);
   assert.match(html, /<script\s+defer\s+src="data\/proteine_nachweise\.js"><\/script>/);
+  assert.match(html, /<script\s+defer\s+src="data\/kalorimetrie\.js"><\/script>/);
   assert.match(html, /<script\s+defer\s+src="data\/molecule_structures\.js"><\/script>/);
   assert.match(html, /<script\s+defer\s+src="app\.js"><\/script>/);
 
@@ -27,6 +31,8 @@ test("index.html meets offline file://, accessibility, and DOM contract", () => 
     "theory-panel",
     "experiment-header",
     "app-body",
+    "standard-lab-view",
+    "calorimetry-controls",
     "sample-buttons",
     "sample-formula-hint",
     "reagent-btn",
@@ -45,6 +51,7 @@ test("index.html meets offline file://, accessibility, and DOM contract", () => 
     "tabpanel-lf",
     "summary-card",
     "particle-stage",
+    "calorimetry-output",
     "lf-container",
     "learning-path-footer",
     "path-progress-text",
@@ -70,13 +77,14 @@ test("index.html meets offline file://, accessibility, and DOM contract", () => 
   assert.match(html, /class="catalog-sidebar"/);
   assert.match(html, /role="tablist"[^>]*focusgroup="tablist nomemory"/i);
   assert.doesNotMatch(html, /role="tab"[^>]*aria-controls/i);
+  assert.doesNotMatch(html, /Nachweisreaktionen für Kohlenhydrate/i);
   assert.match(html, /hidden="until-found"/i);
   assert.match(html, /assets\/birklehof_logo\.png/);
   assert.match(html, /assets\/mint_logo\.png/);
 });
 
 test("style.css implements Modern Web Guidance for dark-mode, accordion, responsive containers, modal dialog, and LF styling", () => {
-  const css = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/style.css"), "utf8");
+  const css = fs.readFileSync(path.resolve(ROOT, "style.css"), "utf8");
   assert.match(css, /color-scheme:\s*light dark/);
   assert.match(css, /@media\s*\(prefers-color-scheme:\s*dark\)/);
   assert.match(css, /light-dark\(/);
@@ -114,4 +122,6 @@ test("style.css implements Modern Web Guidance for dark-mode, accordion, respons
   assert.match(css, /\.theory-tab-panels\b/);
   assert.match(css, /\.theory-tab-panels\s*>\s*\[role="tabpanel"\]\[hidden\][\s\S]*?pointer-events:\s*none[\s\S]*?align-self:\s*start/);
   assert.match(css, /\.theory-tab-panels\s*>\s*\[role="tabpanel"\]:not\(\[hidden\]\)[\s\S]*?z-index:\s*1/);
+  assert.match(css, /\.calo-metrics-grid\b/);
+  assert.match(css, /\.calo-plot-svg\b/);
 });

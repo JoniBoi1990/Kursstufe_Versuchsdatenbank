@@ -582,7 +582,7 @@
     subtitle: "Nachweis reduzierender Zucker mit [Ag(NH₃)₂]⁺",
     category: "Kohlenhydrate",
     tags: ["#Kohlenhydrate", "#Nachweis", "#Redox", "#Komplexchemie"],
-    level: "BF + LF",
+    level: "LF",
     learningPathOrder: 3,
     summaryCard: {
       target: "Reduzierende Zucker (freie bzw. über Halbacetal-Ringöffnung zugängliche Aldehydgruppe)",

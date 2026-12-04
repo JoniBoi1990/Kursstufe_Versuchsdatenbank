@@ -2,10 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
 function loadKhModule() {
-  const filePath = path.resolve("Kursstufe_Versuchsdatenbank/data/kh_nachweise.js");
+  const filePath = path.resolve(ROOT, "data/kh_nachweise.js");
   const code = fs.readFileSync(filePath, "utf8");
   const sandbox = { window: {} };
   sandbox.window = sandbox;

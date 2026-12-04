@@ -2,17 +2,21 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
 function loadAppBundle() {
-  const kh = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/data/kh_nachweise.js"), "utf8");
-  const pr = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/data/proteine_nachweise.js"), "utf8");
-  const mol = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/data/molecule_structures.js"), "utf8");
-  const app = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/app.js"), "utf8");
+  const kh = fs.readFileSync(path.resolve(ROOT, "data/kh_nachweise.js"), "utf8");
+  const pr = fs.readFileSync(path.resolve(ROOT, "data/proteine_nachweise.js"), "utf8");
+  const kal = fs.readFileSync(path.resolve(ROOT, "data/kalorimetrie.js"), "utf8");
+  const mol = fs.readFileSync(path.resolve(ROOT, "data/molecule_structures.js"), "utf8");
+  const app = fs.readFileSync(path.resolve(ROOT, "app.js"), "utf8");
   const sandbox = { window: {} };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
-  vm.runInNewContext(kh + "\n" + pr + "\n" + mol + "\n" + app, sandbox);
+  vm.runInNewContext(kh + "\n" + pr + "\n" + kal + "\n" + mol + "\n" + app, sandbox);
   return {
     db: sandbox.VERSUCHS_DATENBANK,
     mol: sandbox.MOLECULE_STRUCTURES,
@@ -22,7 +26,7 @@ function loadAppBundle() {
 
 test("filterExperiments matches category, tags, and text queries", () => {
   const { db, App } = loadAppBundle();
-  assert.equal(App.filterExperiments(db.experiments, { query: "", category: "Alle" }).length, 6);
+  assert.equal(App.filterExperiments(db.experiments, { query: "", category: "Alle" }).length, 7);
   assert.deepEqual(
     Array.from(App.filterExperiments(db.experiments, { query: "", category: "Proteine" }), (e) => e.id),
     ["ninhydrin-nachweis", "biuret-probe"]
@@ -34,6 +38,10 @@ test("filterExperiments matches category, tags, and text queries", () => {
   assert.deepEqual(
     Array.from(App.filterExperiments(db.experiments, { query: "#Komplexchemie", category: "Alle" }), (e) => e.id),
     ["benedict-probe", "tollens-probe", "biuret-probe"]
+  );
+  assert.deepEqual(
+    Array.from(App.filterExperiments(db.experiments, { query: "", category: "Alle", includeLf: false }), (e) => e.id),
+    ["god-test", "benedict-probe", "iod-probe", "ninhydrin-nachweis", "biuret-probe"]
   );
 });
 
@@ -105,7 +113,7 @@ test("renderVesselSvg depicts precipitates, silver mirrors, and test strips accu
   assert.match(godSvg, /data-apparatus="test-strip"/);
 });
 
-test("controller state helpers and initVersuchsDatenbank wire sample reset, LF capture sync, and learning path", () => {
+test("controller state helpers and initVersuchsDatenbank wire sample reset, decoupled LF toggle, and learning path", () => {
   const { db, App } = loadAppBundle();
   const initial = App.createLabState(db.experiments[1]);
   assert.equal(initial.experimentId, "benedict-probe");
@@ -185,7 +193,7 @@ test("controller state helpers and initVersuchsDatenbank wire sample reset, LF c
 
   const ctrl = App.initVersuchsDatenbank({ document: mockDoc, storage: brokenStorage, db });
   const captureToggle = registeredCaptureListeners.find((l) => l.opts?.capture === true);
-  assert.ok(captureToggle, "toggle listener must use { capture: true }");
+  assert.equal(captureToggle, undefined, "no document toggle capture listener should override global LF toggle");
 
   ctrl.selectExperiment("benedict-probe");
   ctrl.addReagent();
@@ -199,11 +207,13 @@ test("controller state helpers and initVersuchsDatenbank wire sample reset, LF c
   assert.equal(ctrl.getState().lfAllOpen, true);
   assert.equal(lfDetailsMock.open, true);
   assert.equal(mockDoc.getElementById("lf-toggle-btn").getAttribute("aria-expanded"), "true");
+  assert.equal(mockDoc.getElementById("lf-toggle-btn").textContent, "LF: Aktiv");
 
-  // Simulate user manually closing the single LF <details> box -> capture toggle syncs button
+  // Local <details> state changes must NOT alter the global LF header toggle
   lfDetailsMock.open = false;
-  captureToggle.fn({ target: lfDetailsMock });
-  assert.equal(mockDoc.getElementById("lf-toggle-btn").getAttribute("aria-expanded"), "false");
+  assert.equal(ctrl.getState().lfAllOpen, true);
+  assert.equal(mockDoc.getElementById("lf-toggle-btn").getAttribute("aria-expanded"), "true");
+  assert.equal(mockDoc.getElementById("lf-toggle-btn").textContent, "LF: Aktiv");
 
   ctrl.setMode("path");
   assert.equal(mockDoc.getElementById("catalog-controls").hidden, true);
@@ -212,9 +222,9 @@ test("controller state helpers and initVersuchsDatenbank wire sample reset, LF c
   assert.equal(ctrl.getState().lab.experimentId, "tollens-probe");
 
   // toggleTheme from "auto" flips away from dark when prefers-color-scheme: dark matches
-  const kh = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/data/kh_nachweise.js"), "utf8");
-  const pr = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/data/proteine_nachweise.js"), "utf8");
-  const appCode = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/app.js"), "utf8");
+  const kh = fs.readFileSync(path.resolve(ROOT, "data/kh_nachweise.js"), "utf8");
+  const pr = fs.readFileSync(path.resolve(ROOT, "data/proteine_nachweise.js"), "utf8");
+  const appCode = fs.readFileSync(path.resolve(ROOT, "app.js"), "utf8");
   const darkSandbox = {
     window: {},
     matchMedia: (q) => ({ matches: q === "(prefers-color-scheme: dark)" })
@@ -285,13 +295,13 @@ test("in-experiment actions update controls in-place without rebuilding DOM or d
   ];
   const heatBtnStub = makeTrackedEl();
   const svgSlotStub = makeTrackedEl();
-  const expCardStubs = db.experiments.map((e) => {
-    const badge = makeTrackedEl();
-    return makeTrackedEl({
-      attributes: { "data-exp-id": e.id },
-      querySelector(sel) { return sel === ".badge-pill" ? badge : null; }
-    });
-  });
+  const expCardStubs = db.experiments
+    .filter((e) => e.level !== "LF")
+    .map((e) =>
+      makeTrackedEl({
+        attributes: { "data-exp-id": e.id }
+      })
+    );
 
   const elements = new Map([
     ["lf-container", makeTrackedEl({ querySelector: () => lfDetailsMock, querySelectorAll: () => [lfDetailsMock] })],
@@ -362,9 +372,9 @@ test("in-experiment actions update controls in-place without rebuilding DOM or d
 });
 
 test("preserveScroll restores scrollY if browser clamps scroll during DOM updates", () => {
-  const kh = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/data/kh_nachweise.js"), "utf8");
-  const pr = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/data/proteine_nachweise.js"), "utf8");
-  const appCode = fs.readFileSync(path.resolve("Kursstufe_Versuchsdatenbank/app.js"), "utf8");
+  const kh = fs.readFileSync(path.resolve(ROOT, "data/kh_nachweise.js"), "utf8");
+  const pr = fs.readFileSync(path.resolve(ROOT, "data/proteine_nachweise.js"), "utf8");
+  const appCode = fs.readFileSync(path.resolve(ROOT, "app.js"), "utf8");
   let scrollRestoredTo = null;
   const sandbox = {
     window: {},
@@ -698,12 +708,19 @@ test("sidebar chips, 3-tab controller, auto-LF expansion, beforematch, and path 
 
   const ctrl = App.initVersuchsDatenbank({ document: mockDoc, storage: null, db });
 
-  // 1. Only category chips (Alle, Kohlenhydrate, Proteine) — no duplicate #Tag chips
-  const chipsHtml = mockDoc.getElementById("category-chips").innerHTML;
-  assert.match(chipsHtml, /data-category="Alle"/);
-  assert.match(chipsHtml, /data-category="Kohlenhydrate"/);
-  assert.match(chipsHtml, /data-category="Proteine"/);
-  assert.doesNotMatch(chipsHtml, /data-category="#/);
+  // 1. Default BF mode excludes Energetik chip and LF-only experiments (Tollens, Kalorimetrie) & shows no green checkmarks
+  const chipsBfHtml = mockDoc.getElementById("category-chips").innerHTML;
+  assert.match(chipsBfHtml, /data-category="Alle"/);
+  assert.match(chipsBfHtml, /data-category="Kohlenhydrate"/);
+  assert.match(chipsBfHtml, /data-category="Proteine"/);
+  assert.doesNotMatch(chipsBfHtml, /data-category="Energetik"/);
+  assert.doesNotMatch(chipsBfHtml, /data-category="#/);
+
+  const gridBfHtml = mockDoc.getElementById("experiment-grid").innerHTML;
+  assert.doesNotMatch(gridBfHtml, /data-exp-id="tollens-probe"/);
+  assert.doesNotMatch(gridBfHtml, /data-exp-id="kalorimetrie"/);
+  assert.doesNotMatch(gridBfHtml, /is-done/);
+  assert.doesNotMatch(gridBfHtml, /✓/);
 
   // 2. Clean header without tag spam, 1-line sample pills, formula hint updated
   assert.doesNotMatch(mockDoc.getElementById("experiment-header").innerHTML, /exp-meta-row/);
@@ -722,6 +739,11 @@ test("sidebar chips, 3-tab controller, auto-LF expansion, beforematch, and path 
   assert.equal(tabStubs[2].getAttribute("aria-selected"), "true");
   assert.equal(panelStubs[2].hidden, false);
   assert.equal(lfBoxStub.open, true);
+  assert.equal(ctrl.getState().lfAllOpen, false);
+  assert.equal(mockDoc.getElementById("lf-toggle-btn").getAttribute("aria-expanded"), "false");
+  assert.equal(mockDoc.getElementById("lf-toggle-btn").textContent, "LF: Aus (BF)");
+  assert.doesNotMatch(mockDoc.getElementById("experiment-grid").innerHTML, /data-exp-id="tollens-probe"/);
+  assert.doesNotMatch(mockDoc.getElementById("experiment-grid").innerHTML, /data-exp-id="kalorimetrie"/);
 
   // 4. Find-in-page beforematch syncs hidden tab back to "particle"
   const beforematchHandlers = listeners.get("beforematch") || [];
@@ -736,14 +758,26 @@ test("sidebar chips, 3-tab controller, auto-LF expansion, beforematch, and path 
   assert.equal(ctrl.getState().theoryTab, "particle");
   assert.equal(tabStubs[0].getAttribute("aria-selected"), "true");
 
-  // 5. Header LF toggle (true) switches to "lf" tab and opens details.lf-box; active panel clears [hidden]
+  // 5. Header LF toggle (single click without args) switches to "lf" tab, opens details.lf-box, and reveals Tollens & Kalorimetrie; disabling LF switches off Kalorimetrie
   lfBoxStub.open = false;
   panelStubs[2].setAttribute("hidden", "until-found");
-  ctrl.toggleAllLf(true);
+  ctrl.toggleAllLf();
+  assert.equal(ctrl.getState().lfAllOpen, true);
+  assert.equal(mockDoc.getElementById("lf-toggle-btn").getAttribute("aria-expanded"), "true");
+  assert.equal(mockDoc.getElementById("lf-toggle-btn").textContent, "LF: Aktiv");
   assert.equal(ctrl.getState().theoryTab, "lf");
   assert.equal(lfBoxStub.open, true);
   assert.equal(panelStubs[2].hidden, false);
   assert.equal(panelStubs[2].getAttribute("hidden"), null);
+  assert.match(mockDoc.getElementById("category-chips").innerHTML, /data-category="Energetik"/);
+  assert.match(mockDoc.getElementById("experiment-grid").innerHTML, /data-exp-id="tollens-probe"/);
+  assert.match(mockDoc.getElementById("experiment-grid").innerHTML, /data-exp-id="kalorimetrie"/);
+
+  ctrl.selectExperiment("kalorimetrie");
+  assert.equal(ctrl.getState().lab.experimentId, "kalorimetrie");
+  ctrl.toggleAllLf(false);
+  assert.equal(ctrl.getState().lab.experimentId, "god-test");
+  assert.doesNotMatch(mockDoc.getElementById("experiment-grid").innerHTML, /data-exp-id="kalorimetrie"/);
 
   // 6. Lernpfad mode hides sidebar and adds .is-path-mode on #app-body
   ctrl.setMode("path");

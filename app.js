@@ -45,9 +45,12 @@
       .replace(/"/g, "&quot;");
   }
 
-  function filterExperiments(experiments, { query = "", category = "Alle" } = {}) {
+  function filterExperiments(experiments, { query = "", category = "Alle", includeLf = true } = {}) {
     const q = String(query).trim().toLowerCase();
     return (experiments || []).filter((exp) => {
+      if (!includeLf && exp.level === "LF") {
+        return false;
+      }
       const catMatch =
         !category ||
         category === "Alle" ||
@@ -263,6 +266,22 @@
       theme: store.get(STORAGE_KEYS.theme, "auto"),
       lab: createLabState(orderedExperiments[0]),
       modalSampleId: null,
+      calorimetry: {
+        fileName: "",
+        infoText: "",
+        errorText: "",
+        rawRows: [],
+        hasPhaseColumn: false,
+        useManualPhases: false,
+        vorperiodeEnd: 10,
+        hauptperiodeEnd: 15,
+        cKal: 120.0,
+        mLoesung: 100.0,
+        cLoesung: 4.183,
+        nStoff: 0.002,
+        ausgabeName: "kalorimetrie_ergebnis",
+        result: null
+      },
       doneIds: doneSet
     };
 
@@ -277,6 +296,8 @@
       categoryChips: targetDoc.getElementById("category-chips"),
       experimentGrid: targetDoc.getElementById("experiment-grid"),
       experimentHeader: targetDoc.getElementById("experiment-header"),
+      standardLabView: targetDoc.getElementById("standard-lab-view"),
+      calorimetryControls: targetDoc.getElementById("calorimetry-controls"),
       sampleButtons: targetDoc.getElementById("sample-buttons"),
       sampleFormulaHint: targetDoc.getElementById("sample-formula-hint"),
       reagentBtn: targetDoc.getElementById("reagent-btn"),
@@ -287,8 +308,10 @@
       labObservation: targetDoc.getElementById("lab-observation"),
       theoryTablist: targetDoc.getElementById("theory-tablist"),
       theoryTabPanels: targetDoc.getElementById("theory-tab-panels"),
+      tabParticleBtn: targetDoc.getElementById("tab-particle"),
       summaryCard: targetDoc.getElementById("summary-card"),
       particleStage: targetDoc.getElementById("particle-stage"),
+      calorimetryOutput: targetDoc.getElementById("calorimetry-output"),
       lfContainer: targetDoc.getElementById("lf-container"),
       pathFooter: targetDoc.getElementById("learning-path-footer"),
       pathProgressText: targetDoc.getElementById("path-progress-text"),
@@ -308,6 +331,17 @@
       return orderedExperiments.find((e) => e.id === state.lab.experimentId) || orderedExperiments[0];
     }
 
+    function getVisibleExperiments() {
+      return orderedExperiments.filter((e) => state.lfAllOpen || e.level !== "LF");
+    }
+
+    function getVisibleLearningPathIds() {
+      return learningPathIds.filter((id) => {
+        const exp = orderedExperiments.find((e) => e.id === id);
+        return Boolean(exp) && (state.lfAllOpen || exp.level !== "LF");
+      });
+    }
+
     function applyTheme() {
       const htmlEl = targetDoc.documentElement;
       if (!htmlEl || !htmlEl.setAttribute) return;
@@ -322,19 +356,23 @@
       }
     }
 
-    function syncLfButtonFromDom(forcedOpen) {
+    function syncLfButton() {
       if (!el.lfToggleBtn) return;
-      const detailsNodes = targetDoc.querySelectorAll ? targetDoc.querySelectorAll("details.lf-box") : [];
-      const isOpen = typeof forcedOpen === "boolean" ? forcedOpen : computeLfToggleState(detailsNodes);
-      el.lfToggleBtn.setAttribute("aria-expanded", String(isOpen));
-      el.lfToggleBtn.textContent = isOpen ? "LF: Aktiv" : "LF: Aus (BF)";
+      const isActive = Boolean(state.lfAllOpen);
+      el.lfToggleBtn.setAttribute("aria-expanded", String(isActive));
+      el.lfToggleBtn.textContent = isActive ? "LF: Aktiv" : "LF: Aus (BF)";
     }
 
     let lastChipKey = null;
 
     function renderChips() {
       if (!el.categoryChips) return;
-      const chipNames = ["Alle", ...(database.categories || [])];
+      const visibleCategories = new Set(getVisibleExperiments().map((e) => e.category).filter(Boolean));
+      const orderedCats = (database.categories || []).filter((cat) => visibleCategories.has(cat));
+      const chipNames = ["Alle", ...orderedCats];
+      if (!chipNames.includes(state.category)) {
+        state.category = "Alle";
+      }
       const chipKey = chipNames.join("|");
       const existingChips =
         chipKey === lastChipKey && typeof el.categoryChips.querySelectorAll === "function"
@@ -378,7 +416,11 @@
 
     function renderCatalog() {
       if (!el.experimentGrid) return;
-      const filtered = filterExperiments(orderedExperiments, { query: state.query, category: state.category });
+      const filtered = filterExperiments(orderedExperiments, {
+        query: state.query,
+        category: state.category,
+        includeLf: state.lfAllOpen
+      });
       if (filtered.length === 0) {
         lastCatalogIds = "";
         el.experimentGrid.innerHTML = `<p class="subtitle">Keine passenden Versuche gefunden.</p>`;
@@ -393,16 +435,8 @@
         Array.from(existingCards).forEach((card, i) => {
           const exp = filtered[i];
           const selected = exp.id === state.lab.experimentId;
-          const done = state.doneIds.has(exp.id);
           if (card.classList && typeof card.classList.toggle === "function") {
             card.classList.toggle("is-selected", selected);
-          }
-          const badge = typeof card.querySelector === "function" ? card.querySelector(".badge-pill") : null;
-          if (badge) {
-            if (badge.classList && typeof badge.classList.toggle === "function") {
-              badge.classList.toggle("is-done", done);
-            }
-            badge.textContent = done ? "✓" : "";
           }
         });
         return;
@@ -411,10 +445,8 @@
       lastCatalogIds = idsKey;
       const renderSidebarCard = (exp) => {
         const selected = exp.id === state.lab.experimentId;
-        const done = state.doneIds.has(exp.id);
         return `<button type="button" role="listitem" class="exp-card${selected ? " is-selected" : ""}" data-exp-id="${escapeHtml(exp.id)}" title="${escapeHtml(exp.subtitle)}">
             <span class="exp-card-title">${escapeHtml(exp.title)}</span>
-            <span class="badge-pill${done ? " is-done" : ""}" aria-label="${done ? "Erprobt" : ""}">${done ? "✓" : ""}</span>
           </button>`;
       };
 
@@ -525,8 +557,205 @@
         </details>`;
       }
 
-      syncLfButtonFromDom(state.lfAllOpen);
-      updateExperimentState();
+      const isCalorimetry = exp.workspaceMode === "calorimetry";
+      if (el.standardLabView) el.standardLabView.hidden = isCalorimetry;
+      if (el.calorimetryControls) el.calorimetryControls.hidden = !isCalorimetry;
+      if (el.particleStage) el.particleStage.hidden = isCalorimetry;
+      if (el.calorimetryOutput) el.calorimetryOutput.hidden = !isCalorimetry;
+      if (el.tabParticleBtn) {
+        el.tabParticleBtn.textContent = isCalorimetry ? "Auswertung & Plot" : "Teilchenebene";
+      }
+
+      syncLfButton();
+      if (isCalorimetry) {
+        renderCalorimetryUi();
+      } else {
+        updateExperimentState();
+      }
+    }
+
+    function triggerTextDownload(filename, content, mimeType) {
+      if (typeof Blob === "undefined" || typeof URL === "undefined" || !targetDoc.createElement) return;
+      const blob = new Blob([content], { type: mimeType || "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = targetDoc.createElement("a");
+      a.href = url;
+      a.download = filename;
+      if (targetDoc.body && typeof targetDoc.body.appendChild === "function") {
+        targetDoc.body.appendChild(a);
+      }
+      if (typeof a.click === "function") a.click();
+      if (typeof a.remove === "function") a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadSvgAsPng(filename, svgMarkup) {
+      if (!targetDoc.createElement || typeof Image === "undefined") return;
+      const canvas = targetDoc.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 700;
+      const ctx = canvas.getContext && canvas.getContext("2d");
+      if (!ctx) return;
+      const img = new Image();
+      img.onload = () => {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const a = targetDoc.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = filename;
+        if (targetDoc.body && typeof targetDoc.body.appendChild === "function") {
+          targetDoc.body.appendChild(a);
+        }
+        if (typeof a.click === "function") a.click();
+        if (typeof a.remove === "function") a.remove();
+      };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgMarkup);
+    }
+
+    function syncCalorimetryInputsFromDom() {
+      if (!el.calorimetryControls || typeof el.calorimetryControls.querySelector !== "function") return;
+      const cs = state.calorimetry;
+      const readNum = (sel, fallback) => {
+        const input = el.calorimetryControls.querySelector(sel);
+        if (!input) return fallback;
+        const val = Number(String(input.value).replace(",", "."));
+        return Number.isFinite(val) ? val : fallback;
+      };
+      cs.cKal = readNum("#calo-c-kal", cs.cKal);
+      cs.mLoesung = readNum("#calo-m-loesung", cs.mLoesung);
+      cs.cLoesung = readNum("#calo-c-loesung", cs.cLoesung);
+      cs.nStoff = readNum("#calo-n-stoff", cs.nStoff);
+      cs.vorperiodeEnd = Math.max(1, Math.floor(readNum("#calo-vor-end", cs.vorperiodeEnd)));
+      cs.hauptperiodeEnd = Math.max(cs.vorperiodeEnd + 1, Math.floor(readNum("#calo-haupt-end", cs.hauptperiodeEnd)));
+      const nameInput = el.calorimetryControls.querySelector("#calo-export-name");
+      if (nameInput) {
+        cs.ausgabeName = String(nameInput.value || "").trim() || "kalorimetrie_ergebnis";
+      }
+    }
+
+    function renderCalorimetryUi() {
+      const api = root.KALORIMETRIE_TOOL;
+      const cs = state.calorimetry;
+      const rowCount = cs.rawRows.length;
+      const manualVisible = rowCount > 0 && (!cs.hasPhaseColumn || cs.useManualPhases);
+
+      if (el.calorimetryControls) {
+        const statusHtml = cs.errorText
+          ? `<p id="calo-status" class="calo-status" data-tone="error" role="alert">${escapeHtml(cs.errorText)}</p>`
+          : cs.infoText
+            ? `<p id="calo-status" class="calo-status" data-tone="${manualVisible && !cs.hasPhaseColumn ? "warn" : "info"}" aria-live="polite">${escapeHtml(cs.infoText)}${rowCount ? ` (${rowCount} Messpunkte${cs.fileName ? ` · ${escapeHtml(cs.fileName)}` : ""})` : ""}</p>`
+            : `<p id="calo-status" class="calo-status" data-tone="info">SparkVue- oder Standard-CSV hochladen bzw. Beispieldaten laden.</p>`;
+
+        const manualToggleHtml =
+          rowCount > 0 && cs.hasPhaseColumn
+            ? `<label class="calo-checkbox-row"><input id="calo-manual-toggle" type="checkbox"${cs.useManualPhases ? " checked" : ""}><span>Phasengrenzen manuell festlegen</span></label>`
+            : "";
+
+        const manualPhaseHtml = manualVisible
+          ? `<div class="calo-phase-grid">
+               <label class="calo-field">
+                 <span>Vorperiode endet bei Zeile</span>
+                 <input id="calo-vor-end" type="number" min="2" max="${Math.max(2, rowCount - 4)}" step="1" value="${escapeHtml(cs.vorperiodeEnd)}">
+               </label>
+               <label class="calo-field">
+                 <span>Hauptperiode endet bei Zeile</span>
+                 <input id="calo-haupt-end" type="number" min="${Math.min(rowCount - 2, cs.vorperiodeEnd + 2)}" max="${Math.max(4, rowCount - 2)}" step="1" value="${escapeHtml(cs.hauptperiodeEnd)}">
+               </label>
+             </div>`
+          : "";
+
+        el.calorimetryControls.innerHTML = `
+          <div class="calo-section">
+            <span class="control-label">1. Messdaten (CSV)</span>
+            <div class="calo-upload-box">
+              <label class="calo-file-label" for="calo-file-input">
+                <span class="ghost-btn calo-file-btn">📂 CSV-Datei wählen</span>
+                <input id="calo-file-input" type="file" accept=".csv,text/csv" class="sr-only">
+              </label>
+              <button type="button" class="ghost-btn" data-calo-action="load-demo">📊 Beispieldaten</button>
+              <button type="button" class="ghost-btn" data-calo-action="download-muster">⬇ Muster-CSV</button>
+            </div>
+            ${statusHtml}
+            ${manualToggleHtml}
+            ${manualPhaseHtml}
+          </div>
+
+          <div class="calo-section">
+            <span class="control-label">2. Kalorimeter- &amp; Stoffparameter</span>
+            <div class="calo-param-grid">
+              <label class="calo-field">
+                <span>C_kal [J/K]</span>
+                <input id="calo-c-kal" type="number" step="0.1" value="${escapeHtml(cs.cKal)}">
+              </label>
+              <label class="calo-field">
+                <span>m_Lösung [g]</span>
+                <input id="calo-m-loesung" type="number" step="0.1" value="${escapeHtml(cs.mLoesung)}">
+              </label>
+              <label class="calo-field">
+                <span>c_Lösung [J/g/K]</span>
+                <input id="calo-c-loesung" type="number" step="0.001" value="${escapeHtml(cs.cLoesung)}">
+              </label>
+              <label class="calo-field">
+                <span>Stoffmenge n [mol]</span>
+                <input id="calo-n-stoff" type="number" step="0.001" min="0" value="${escapeHtml(cs.nStoff)}">
+              </label>
+              <label class="calo-field calo-field-wide">
+                <span>Dateiname (Export)</span>
+                <input id="calo-export-name" type="text" value="${escapeHtml(cs.ausgabeName)}">
+              </label>
+            </div>
+            <div class="action-row">
+              <button type="button" class="primary-btn" data-calo-action="calculate"${rowCount === 0 ? ' aria-disabled="true"' : ""}>Berechnung starten</button>
+            </div>
+          </div>`;
+      }
+
+      if (el.calorimetryOutput) {
+        if (!cs.result || !api) {
+          el.calorimetryOutput.innerHTML = `
+            <div class="calo-empty-state">
+              <h3>Equal-Area-Auswertung bereit</h3>
+              <p class="subtitle">Lade links eine SparkVue- oder Standard-CSV hoch oder starte direkt mit den Beispieldaten einer exothermen Neutralisationsreaktion.</p>
+              <button type="button" class="primary-btn" data-calo-action="load-demo">📊 Beispieldaten laden &amp; auswerten</button>
+            </div>`;
+        } else {
+          const m = cs.result.metrics;
+          const r = cs.result.resultRow;
+          const plotSvg = api.renderCalorimetryPlotSvg(cs.result, {
+            title: cs.ausgabeName || "Kalorimetrie-Auswertung"
+          });
+          const dhStr = Number.isFinite(m.deltaH_kJ) ? `${m.deltaH_kJ.toFixed(2)} kJ/mol` : "–";
+          const thermoLabel = Number.isFinite(m.deltaH_kJ)
+            ? m.deltaH_kJ < 0
+              ? "exotherm"
+              : m.deltaH_kJ > 0
+                ? "endotherm"
+                : "thermoneutral"
+            : "";
+          el.calorimetryOutput.innerHTML = `
+            <div class="calo-metrics-grid">
+              <div class="calo-metric-card"><span class="calo-metric-label">T₁ (korr.)</span><strong class="calo-metric-value">${m.T1_corr.toFixed(2)} °C</strong><small>${(m.T1_corr + 273.15).toFixed(2)} K</small></div>
+              <div class="calo-metric-card"><span class="calo-metric-label">T₂ (korr.)</span><strong class="calo-metric-value">${m.T2_corr.toFixed(2)} °C</strong><small>${(m.T2_corr + 273.15).toFixed(2)} K</small></div>
+              <div class="calo-metric-card"><span class="calo-metric-label">ΔT = T₁ − T₂</span><strong class="calo-metric-value">${m.deltaT_corr.toFixed(2)} °C</strong><small>${m.deltaT_corr.toFixed(2)} K</small></div>
+              <div class="calo-metric-card"><span class="calo-metric-label">Wärme Q</span><strong class="calo-metric-value">${m.Q_reaktion.toFixed(2)} J</strong><small>t_split = ${m.splitTime.toFixed(1)} s</small></div>
+              <div class="calo-metric-card calo-metric-accent"><span class="calo-metric-label">ΔH${thermoLabel ? ` (${thermoLabel})` : ""}</span><strong class="calo-metric-value">${escapeHtml(dhStr)}</strong><small>n = ${r.n_Stoff_mol.toFixed(3)} mol</small></div>
+            </div>
+            <div class="calo-plot-frame">${plotSvg}</div>
+            <div class="calo-export-row">
+              <button type="button" class="ghost-btn" data-calo-action="download-png">⬇ Plot als PNG</button>
+              <button type="button" class="ghost-btn" data-calo-action="download-csv">⬇ Ergebnisse als CSV</button>
+            </div>
+            <div class="calo-results-grid" aria-label="Detaillierte Auswertungswerte">
+              <div class="calo-res-row"><span>Korrigierte Temperaturdifferenz ΔT</span><strong>${r.deltaT_C.toFixed(3)} °C</strong></div>
+              <div class="calo-res-row"><span>Reaktionswärme Q</span><strong>${r.Q_J.toFixed(2)} J</strong></div>
+              <div class="calo-res-row"><span>Molare Enthalpie ΔH</span><strong>${Number.isFinite(r.deltaH_kJ_mol) ? `${r.deltaH_kJ_mol.toFixed(2)} kJ/mol` : "–"}</strong></div>
+              <div class="calo-res-row"><span>Splitzeitpunkt (Equal-Area)</span><strong>${r.splitTime_s.toFixed(1)} s</strong></div>
+              <div class="calo-res-row"><span>Kalorimeterkapazität C_kal</span><strong>${r.C_kal_J_K.toFixed(1)} J/K</strong></div>
+              <div class="calo-res-row"><span>Lösung (m · c)</span><strong>${r.m_Loesung_g.toFixed(1)} g · ${r.c_Loesung_J_g_K.toFixed(3)} J/g/K</strong></div>
+            </div>`;
+        }
+      }
     }
 
     function updateExperimentState() {
@@ -678,10 +907,12 @@
         el.modePathBtn.setAttribute("aria-pressed", String(isPath));
       }
 
-      const idx = Math.max(0, learningPathIds.indexOf(state.lab.experimentId));
-      const total = learningPathIds.length;
+      const visiblePathIds = getVisibleLearningPathIds();
+      const idx = Math.max(0, visiblePathIds.indexOf(state.lab.experimentId));
+      const total = visiblePathIds.length;
+      const visibleDoneCount = visiblePathIds.filter((id) => state.doneIds.has(id)).length;
       if (el.pathProgressText) {
-        el.pathProgressText.textContent = `Versuch ${idx + 1} von ${total} (${state.doneIds.size}/${total} erprobt)`;
+        el.pathProgressText.textContent = `Versuch ${idx + 1} von ${total} (${visibleDoneCount}/${total} erprobt)`;
       }
       if (el.pathProgressBar) {
         el.pathProgressBar.max = total;
@@ -903,7 +1134,17 @@
         Array.from(detailsNodes).forEach((node) => {
           node.open = state.lfAllOpen;
         });
-        syncLfButtonFromDom(state.lfAllOpen);
+        syncLfButton();
+        renderChips();
+        renderCatalog();
+        renderModeAndPath();
+        if (!state.lfAllOpen && getCurrentExperiment().level === "LF") {
+          const fallback = getVisibleExperiments()[0];
+          if (fallback) {
+            controller.selectExperiment(fallback.id);
+          }
+          return;
+        }
         if (state.lfAllOpen) {
           state.theoryTab = "lf";
           renderTheoryTabs({ scrollSelected: true });
@@ -922,7 +1163,6 @@
           const lfBox = el.lfContainer.querySelector("details.lf-box");
           if (lfBox && !lfBox.open) {
             lfBox.open = true;
-            syncLfButtonFromDom();
           }
         }
         if (focus && el.theoryTablist && typeof el.theoryTablist.querySelector === "function") {
@@ -933,10 +1173,11 @@
         }
       },
       stepLearningPath(delta) {
-        const idx = Math.max(0, learningPathIds.indexOf(state.lab.experimentId));
-        const nextIdx = Math.max(0, Math.min(learningPathIds.length - 1, idx + delta));
-        if (nextIdx === idx) return;
-        controller.selectExperiment(learningPathIds[nextIdx]);
+        const visiblePathIds = getVisibleLearningPathIds();
+        const idx = Math.max(0, visiblePathIds.indexOf(state.lab.experimentId));
+        const nextIdx = Math.max(0, Math.min(visiblePathIds.length - 1, idx + delta));
+        if (nextIdx === idx || !visiblePathIds[nextIdx]) return;
+        controller.selectExperiment(visiblePathIds[nextIdx]);
       },
       toggleCompleted() {
         if (state.doneIds.has(state.lab.experimentId)) {
@@ -974,6 +1215,83 @@
       },
       closeMoleculeModal() {
         return closeTopLayer(el.moleculeModal);
+      },
+      loadCalorimetryCsvText(rawText, fileName) {
+        const api = root.KALORIMETRIE_TOOL;
+        if (!api) return null;
+        const cs = state.calorimetry;
+        try {
+          const parsed = api.parseUploadedCsv(rawText);
+          cs.rawRows = parsed.rows;
+          cs.hasPhaseColumn = parsed.hasPhaseColumn;
+          cs.useManualPhases = !parsed.hasPhaseColumn;
+          cs.fileName = fileName || "messdaten.csv";
+          cs.infoText = parsed.infoText;
+          cs.errorText = "";
+          cs.result = null;
+          const n = parsed.rows.length;
+          cs.vorperiodeEnd = Math.max(2, Math.min(n - 3, Math.floor(n * 0.35)));
+          cs.hauptperiodeEnd = Math.max(cs.vorperiodeEnd + 2, Math.min(n - 2, Math.floor(n * 0.65)));
+          if (parsed.hasPhaseColumn) {
+            return controller.runCalorimetryCalculation();
+          }
+          renderCalorimetryUi();
+          return null;
+        } catch (err) {
+          cs.rawRows = [];
+          cs.hasPhaseColumn = false;
+          cs.result = null;
+          cs.fileName = fileName || "";
+          cs.infoText = "";
+          cs.errorText = err && err.message ? err.message : "Fehler beim Einlesen der CSV-Datei.";
+          renderCalorimetryUi();
+          return null;
+        }
+      },
+      loadCalorimetryDemo() {
+        const api = root.KALORIMETRIE_TOOL;
+        if (!api) return null;
+        state.calorimetry.cKal = 120.0;
+        state.calorimetry.mLoesung = 100.0;
+        state.calorimetry.cLoesung = 4.183;
+        state.calorimetry.nStoff = 0.05;
+        state.calorimetry.ausgabeName = "neutralisation_demo";
+        return controller.loadCalorimetryCsvText(api.generateDemoCsv(), "demo_neutralisation.csv");
+      },
+      runCalorimetryCalculation() {
+        const api = root.KALORIMETRIE_TOOL;
+        if (!api) return null;
+        syncCalorimetryInputsFromDom();
+        const cs = state.calorimetry;
+        if (!cs.rawRows || cs.rawRows.length === 0) {
+          cs.errorText = "Bitte zuerst eine CSV-Datei hochladen oder Beispieldaten laden.";
+          renderCalorimetryUi();
+          return null;
+        }
+        try {
+          const rowsForCalc =
+            !cs.hasPhaseColumn || cs.useManualPhases
+              ? api.applyManualPhases(cs.rawRows, cs.vorperiodeEnd, cs.hauptperiodeEnd)
+              : cs.rawRows;
+          cs.result = api.calculateCalorimetry(rowsForCalc, {
+            cKal: cs.cKal,
+            mLoesung: cs.mLoesung,
+            cLoesung: cs.cLoesung,
+            nStoff: cs.nStoff
+          });
+          cs.errorText = "";
+          if (getCurrentExperiment().id === "kalorimetrie") {
+            state.doneIds.add("kalorimetrie");
+            saveDoneIds();
+            renderCatalog();
+            renderModeAndPath();
+          }
+        } catch (err) {
+          cs.result = null;
+          cs.errorText = err && err.message ? err.message : "Berechnung nicht möglich.";
+        }
+        renderCalorimetryUi();
+        return cs.result;
       }
     };
 
@@ -1034,6 +1352,70 @@
         const trigger = event.target.closest && event.target.closest("[data-open-molecules]");
         if (!trigger) return;
         controller.openMoleculeModal();
+      });
+    }
+
+    const handleCalorimetryAction = (action) => {
+      const api = root.KALORIMETRIE_TOOL;
+      const cs = state.calorimetry;
+      if (action === "load-demo") {
+        controller.loadCalorimetryDemo();
+      } else if (action === "calculate") {
+        controller.runCalorimetryCalculation();
+      } else if (action === "download-muster" && api) {
+        triggerTextDownload("kalorimetrie_muster.csv", api.generateMusterCsv(), "text/csv;charset=utf-8");
+      } else if (action === "download-csv" && api && cs.result) {
+        triggerTextDownload(`${cs.ausgabeName || "kalorimetrie_ergebnis"}.csv`, api.formatResultsCsv(cs.result), "text/csv;charset=utf-8");
+      } else if (action === "download-png" && api && cs.result) {
+        const svgMarkup = api.renderCalorimetryPlotSvg(cs.result, {
+          title: cs.ausgabeName || "Kalorimetrie-Auswertung",
+          forExport: true
+        });
+        downloadSvgAsPng(`${cs.ausgabeName || "kalorimetrie_ergebnis"}.png`, svgMarkup);
+      }
+    };
+
+    if (el.calorimetryControls) {
+      el.calorimetryControls.addEventListener("click", (event) => {
+        const btn = event.target.closest && event.target.closest("[data-calo-action]");
+        if (!btn) return;
+        handleCalorimetryAction(btn.getAttribute("data-calo-action"));
+      });
+
+      el.calorimetryControls.addEventListener("change", (event) => {
+        const t = event.target;
+        if (!t) return;
+        if (t.id === "calo-file-input") {
+          const file = t.files && t.files[0];
+          const api = root.KALORIMETRIE_TOOL;
+          if (!file || !api) return;
+          if (typeof file.arrayBuffer === "function") {
+            file.arrayBuffer().then((buf) => {
+              controller.loadCalorimetryCsvText(api.decodeCsvBytes(buf), file.name);
+            });
+          } else if (typeof file.text === "function") {
+            file.text().then((txt) => controller.loadCalorimetryCsvText(txt, file.name));
+          }
+          return;
+        }
+        if (t.id === "calo-manual-toggle") {
+          state.calorimetry.useManualPhases = Boolean(t.checked);
+          renderCalorimetryUi();
+          return;
+        }
+        syncCalorimetryInputsFromDom();
+      });
+
+      el.calorimetryControls.addEventListener("input", () => {
+        syncCalorimetryInputsFromDom();
+      });
+    }
+
+    if (el.calorimetryOutput) {
+      el.calorimetryOutput.addEventListener("click", (event) => {
+        const btn = event.target.closest && event.target.closest("[data-calo-action]");
+        if (!btn) return;
+        handleCalorimetryAction(btn.getAttribute("data-calo-action"));
       });
     }
 
@@ -1119,20 +1501,6 @@
           }
         });
       }
-    }
-
-    // Native <details> toggle does not bubble, so capture at document level (modern-web-guidance: accordion)
-    if (targetDoc.addEventListener) {
-      targetDoc.addEventListener(
-        "toggle",
-        (event) => {
-          if (!event.target || !event.target.matches || !event.target.matches("details.lf-box")) {
-            return;
-          }
-          syncLfButtonFromDom();
-        },
-        { capture: true }
-      );
     }
 
     renderAll();

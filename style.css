@@ -1606,3 +1606,215 @@ dialog.molecule-modal[open]:where(:not([data-closing])) {
   border-left: 4px solid var(--lf-accent);
   font-size: 0.88rem;
 }
+
+/* Kalorimetrie Workspace */
+.standard-lab-view,
+.calorimetry-controls,
+.calorimetry-output {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.standard-lab-view[hidden],
+.calorimetry-controls[hidden],
+.calorimetry-output[hidden],
+.particle-stage[hidden] {
+  display: none;
+}
+
+.calo-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.calo-upload-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.calo-upload-box button,
+.calo-file-btn {
+  min-block-size: 38px;
+  font-size: 0.84rem;
+}
+
+.calo-file-label {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.calo-file-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.calo-status {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  background: var(--bg-subtle);
+  border-left: 4px solid var(--primary);
+}
+
+.calo-status[data-tone="warn"] {
+  background: var(--warn-bg);
+  border-left-color: var(--warn);
+}
+
+.calo-status[data-tone="error"] {
+  background: var(--warn-bg);
+  border-left-color: #dc2626;
+  color: #b91c1c;
+}
+
+.calo-checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.calo-phase-grid,
+.calo-param-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.calo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.calo-field-wide {
+  grid-column: 1 / -1;
+}
+
+.calo-field input {
+  min-block-size: 38px;
+  padding: 0.35rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.calo-empty-state {
+  padding: 1.15rem;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.calo-empty-state h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.calo-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 0.45rem;
+}
+
+.calo-metric-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.55rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.calo-metric-accent {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.calo-metric-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.calo-metric-value {
+  font-size: 0.96rem;
+  line-height: 1.2;
+}
+
+.calo-metric-card small {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.calo-plot-frame {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.45rem;
+}
+
+.calo-plot-svg {
+  inline-size: 100%;
+  aspect-ratio: 760 / 440;
+  block-size: auto;
+  display: block;
+}
+
+.calo-export-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.calo-export-row button {
+  min-block-size: 38px;
+  font-size: 0.84rem;
+}
+
+.calo-results-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.calo-res-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.42rem 0.15rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+
+.calo-res-row:last-child {
+  border-bottom: none;
+}
+
+.calo-res-row span {
+  color: var(--text-muted);
+}
