@@ -33,6 +33,9 @@
       </div>
 
       <div class="header-actions">
+        <button id="intro-open-btn" type="button" class="ghost-btn intro-trigger-btn" aria-haspopup="dialog">
+          ▶ Kurz-Intro
+        </button>
         <button id="lf-toggle-btn" type="button" class="lf-toggle-btn" aria-expanded="false">
           LF: Aus (BF)
         </button>
@@ -41,6 +44,21 @@
         </button>
       </div>
     </header>
+
+    <section id="intro-welcome-strip" class="intro-welcome-strip" aria-label="Einführung für Lernende">
+      <button id="intro-welcome-thumb" type="button" class="intro-thumb-btn" aria-label="Kurz-Intro Video abspielen">
+        <img src="assets/intro-poster.jpg" alt="Vorschaubild: Kurz-Intro Versuchsdatenbank" width="240" height="135">
+        <span class="intro-thumb-badge">▶ 0:21</span>
+      </button>
+      <div class="intro-welcome-copy">
+        <h2>Versuch verpasst oder im Unterricht zu schnell?</h2>
+        <p>In 21 Sekunden siehst du, wie du alle 9 Versuche in deinem Tempo wiederholst, auf Teilchenebene verstehst und schrittweise auswertest.</p>
+        <div class="intro-welcome-actions">
+          <button id="intro-welcome-play-btn" type="button" class="primary-btn">▶ Kurz-Intro abspielen</button>
+          <button id="intro-welcome-dismiss-btn" type="button" class="ghost-btn">✕ Nicht mehr anzeigen</button>
+        </div>
+      </div>
+    </section>
 
     <div id="app-body" class="app-body">
       <div id="catalog-backdrop" class="catalog-backdrop" hidden></div>
@@ -138,6 +156,30 @@
     </div>
     <div id="molecule-modal-samples" class="molecule-modal-samples" role="group" aria-label="Probe in der Strukturansicht wechseln"></div>
     <div id="molecule-modal-body" class="molecule-modal-body"></div>
+  </dialog>
+
+  <dialog id="intro-video-dialog" class="intro-video-modal" closedby="any" aria-labelledby="intro-video-title">
+    <div class="molecule-modal-header">
+      <div class="molecule-modal-heading">
+        <span class="molecule-modal-kicker">Kurzanleitung · 21 Sekunden</span>
+        <h1 id="intro-video-title">So nutzt du die Versuchsdatenbank</h1>
+      </div>
+      <form method="dialog">
+        <button id="intro-video-close" type="submit" class="ghost-btn modal-close-btn" aria-label="Video-Anleitung schließen" autofocus>✕ Schließen</button>
+      </form>
+    </div>
+    <div class="intro-video-body">
+      <div class="intro-video-wrap">
+        <video id="intro-modal-video" controls playsinline preload="none" width="1280" height="720" poster="assets/intro-poster.jpg">
+          <source src="assets/intro-video.mp4" type="video/mp4">
+        </video>
+      </div>
+      <div class="intro-steps-grid">
+        <div class="intro-step-chip">1 · Versuche in Ruhe nachholen</div>
+        <div class="intro-step-chip">2 · Reaktionen auf Teilchenebene sehen</div>
+        <div class="intro-step-chip">3 · Auswertung für Klausuren üben</div>
+      </div>
+    </div>
   </dialog>
 </body>
 </html>

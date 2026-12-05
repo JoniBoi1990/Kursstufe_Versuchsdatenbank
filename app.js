@@ -4,7 +4,8 @@
   const STORAGE_KEYS = {
     lfOpen: "versuchsdb_lf_open",
     theme: "versuchsdb_theme",
-    done: "versuchsdb_done"
+    done: "versuchsdb_done",
+    introDismissed: "versuchsdb_intro_dismissed"
   };
 
   function createStorageAdapter(storageImpl) {
@@ -258,6 +259,7 @@
       query: "",
       category: "Alle",
       drawerOpen: false,
+      introDismissed: store.get(STORAGE_KEYS.introDismissed, "false") === "true",
       lfAllOpen: store.get(STORAGE_KEYS.lfOpen, "false") === "true",
       theme: store.get(STORAGE_KEYS.theme, "auto"),
       lab: createLabState(orderedExperiments[0]),
@@ -321,7 +323,15 @@
       moleculeModalTitle: targetDoc.getElementById("molecule-modal-title"),
       moleculeModalSamples: targetDoc.getElementById("molecule-modal-samples"),
       moleculeModalBody: targetDoc.getElementById("molecule-modal-body"),
-      moleculeModalClose: targetDoc.getElementById("molecule-modal-close")
+      moleculeModalClose: targetDoc.getElementById("molecule-modal-close"),
+      introOpenBtn: targetDoc.getElementById("intro-open-btn"),
+      introWelcomeStrip: targetDoc.getElementById("intro-welcome-strip"),
+      introWelcomeThumb: targetDoc.getElementById("intro-welcome-thumb"),
+      introWelcomePlayBtn: targetDoc.getElementById("intro-welcome-play-btn"),
+      introWelcomeDismissBtn: targetDoc.getElementById("intro-welcome-dismiss-btn"),
+      introVideoDialog: targetDoc.getElementById("intro-video-dialog"),
+      introVideoClose: targetDoc.getElementById("intro-video-close"),
+      introModalVideo: targetDoc.getElementById("intro-modal-video")
     };
 
     function getCurrentExperiment() {
@@ -348,6 +358,12 @@
       }
       if (el.catalogToggleBtn && typeof el.catalogToggleBtn.setAttribute === "function") {
         el.catalogToggleBtn.setAttribute("aria-expanded", String(drawerOpen));
+      }
+    }
+
+    function syncIntroWelcomeUi() {
+      if (el.introWelcomeStrip) {
+        el.introWelcomeStrip.hidden = Boolean(state.introDismissed);
       }
     }
 
@@ -937,6 +953,7 @@
       renderExperimentStructure(getCurrentExperiment());
       renderTheoryTabs();
       syncCatalogUi();
+      syncIntroWelcomeUi();
     }
 
     function saveDoneIds() {
@@ -1194,19 +1211,22 @@
         const exp = getCurrentExperiment();
         const targetSample = sampleIdOverride || state.lab.sampleId;
         renderMoleculeModalContent(exp, targetSample);
-        if (typeof el.moleculeModal.removeAttribute === "function") {
-          el.moleculeModal.removeAttribute("data-closing");
-        }
-        if (!el.moleculeModal.open) {
-          if (typeof el.moleculeModal.showModal === "function") {
-            el.moleculeModal.showModal();
-          } else {
-            el.moleculeModal.open = true;
-          }
-        }
+        openModalDialog(el.moleculeModal);
       },
       closeMoleculeModal() {
         return closeTopLayer(el.moleculeModal);
+      },
+      openIntroVideo() {
+        openModalDialog(el.introVideoDialog);
+      },
+      closeIntroVideo() {
+        pauseIntroVideo();
+        return closeTopLayer(el.introVideoDialog);
+      },
+      dismissIntroWelcome(dismissed = true) {
+        state.introDismissed = Boolean(dismissed);
+        store.set(STORAGE_KEYS.introDismissed, String(state.introDismissed));
+        syncIntroWelcomeUi();
       },
       loadCalorimetryCsvText(rawText, fileName) {
         const api = root.KALORIMETRIE_TOOL;
@@ -1465,43 +1485,73 @@
       });
     }
 
-    if (el.moleculeModal) {
-      el.moleculeModal.addEventListener("close", () => {
-        el.moleculeModal.returnValue = "";
+    function openModalDialog(dialog) {
+      if (!dialog) return;
+      if (typeof dialog.removeAttribute === "function") {
+        dialog.removeAttribute("data-closing");
+      }
+      if (!dialog.open) {
+        if (typeof dialog.showModal === "function") {
+          dialog.showModal();
+        } else {
+          dialog.open = true;
+        }
+      }
+    }
+
+    function pauseIntroVideo() {
+      if (el.introModalVideo && typeof el.introModalVideo.pause === "function") {
+        el.introModalVideo.pause();
+      }
+    }
+
+    function wireModalDialog(dialogEl, closeBtnEl, onClose) {
+      if (!dialogEl) return;
+      dialogEl.addEventListener("close", () => {
+        dialogEl.returnValue = "";
+        if (typeof onClose === "function") onClose();
       });
 
-      el.moleculeModal.addEventListener("cancel", (event) => {
+      dialogEl.addEventListener("cancel", (event) => {
         if (!supportsTopLayerExit()) {
           event.preventDefault();
-          closeTopLayer(el.moleculeModal);
+          closeTopLayer(dialogEl);
         }
       });
 
-      if (el.moleculeModalClose) {
-        el.moleculeModalClose.addEventListener("click", (event) => {
+      if (closeBtnEl) {
+        closeBtnEl.addEventListener("click", (event) => {
           if (!supportsTopLayerExit()) {
             event.preventDefault();
-            closeTopLayer(el.moleculeModal);
+            closeTopLayer(dialogEl);
           }
         });
       }
 
       if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
         const isOutside = (event) => {
-          const r = el.moleculeModal.getBoundingClientRect();
+          const r = dialogEl.getBoundingClientRect();
           return event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
         };
         let pressedOutside = false;
-        el.moleculeModal.addEventListener("pointerdown", (event) => {
+        dialogEl.addEventListener("pointerdown", (event) => {
           pressedOutside = isOutside(event);
         });
-        el.moleculeModal.addEventListener("pointerup", (event) => {
+        dialogEl.addEventListener("pointerup", (event) => {
           if (pressedOutside && isOutside(event)) {
-            closeTopLayer(el.moleculeModal);
+            closeTopLayer(dialogEl);
           }
         });
       }
     }
+
+    wireModalDialog(el.moleculeModal, el.moleculeModalClose);
+    wireModalDialog(el.introVideoDialog, el.introVideoClose, pauseIntroVideo);
+
+    if (el.introOpenBtn) el.introOpenBtn.addEventListener("click", () => controller.openIntroVideo());
+    if (el.introWelcomeThumb) el.introWelcomeThumb.addEventListener("click", () => controller.openIntroVideo());
+    if (el.introWelcomePlayBtn) el.introWelcomePlayBtn.addEventListener("click", () => controller.openIntroVideo());
+    if (el.introWelcomeDismissBtn) el.introWelcomeDismissBtn.addEventListener("click", () => controller.dismissIntroWelcome(true));
 
     renderAll();
     return controller;

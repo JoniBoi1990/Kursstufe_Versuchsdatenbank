@@ -819,3 +819,86 @@ test("sidebar chips, 3-tab controller, auto-LF expansion, beforematch, and workb
   assert.equal(mockDoc.getElementById("catalog-backdrop").hidden, false);
   assert.equal(mockDoc.getElementById("catalog-controls").classList.contains("is-drawer-open"), true);
 });
+
+test("intro welcome strip and video modal handle first-visit dismissal, persistence, open, and close pause", () => {
+  const { db, App } = loadAppBundle();
+  const backing = new Map();
+  const mockStorage = {
+    getItem: (k) => (backing.has(k) ? backing.get(k) : null),
+    setItem: (k, v) => backing.set(k, String(v))
+  };
+
+  function makeHarness() {
+    let dialogOpen = false;
+    let videoPaused = false;
+    const dialogListeners = new Map();
+    const elements = new Map();
+    const makeEl = (extra = {}) => ({
+      innerHTML: "",
+      textContent: "",
+      hidden: false,
+      open: false,
+      classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+      attributes: {},
+      setAttribute(k, v) { this.attributes[k] = String(v); },
+      getAttribute(k) { return this.attributes[k] ?? null; },
+      removeAttribute(k) { delete this.attributes[k]; },
+      hasAttribute(k) { return k in this.attributes; },
+      addEventListener(type, fn) {
+        if (!dialogListeners.has(type)) dialogListeners.set(type, []);
+        dialogListeners.get(type).push(fn);
+      },
+      querySelectorAll: () => [],
+      querySelector: () => null,
+      closest: () => null,
+      ...extra
+    });
+
+    const introDialog = makeEl({
+      showModal() { this.open = true; dialogOpen = true; },
+      close() {
+        this.open = false;
+        dialogOpen = false;
+        (dialogListeners.get("close") || []).forEach((fn) => fn());
+      }
+    });
+    const introVideo = makeEl({
+      pause() { videoPaused = true; }
+    });
+    elements.set("intro-video-dialog", introDialog);
+    elements.set("intro-modal-video", introVideo);
+
+    const mockDoc = {
+      documentElement: makeEl(),
+      getElementById(id) {
+        if (!elements.has(id)) elements.set(id, makeEl());
+        return elements.get(id);
+      },
+      querySelectorAll: () => [],
+      addEventListener() {}
+    };
+    const ctrl = App.initVersuchsDatenbank({ document: mockDoc, storage: mockStorage, db });
+    return { ctrl, mockDoc, introDialog, isOpen: () => dialogOpen, wasPaused: () => videoPaused };
+  }
+
+  // First visit: welcome strip is visible
+  const first = makeHarness();
+  assert.equal(first.ctrl.getState().introDismissed, false);
+  assert.equal(first.mockDoc.getElementById("intro-welcome-strip").hidden, false);
+
+  // Opening and closing intro modal pauses video on dialog close
+  first.ctrl.openIntroVideo();
+  assert.equal(first.isOpen(), true);
+  first.introDialog.close();
+  assert.equal(first.isOpen(), false);
+  assert.equal(first.wasPaused(), true);
+
+  // Dismissing persists across reload
+  first.ctrl.dismissIntroWelcome(true);
+  assert.equal(first.ctrl.getState().introDismissed, true);
+  assert.equal(first.mockDoc.getElementById("intro-welcome-strip").hidden, true);
+
+  const second = makeHarness();
+  assert.equal(second.ctrl.getState().introDismissed, true);
+  assert.equal(second.mockDoc.getElementById("intro-welcome-strip").hidden, true);
+});

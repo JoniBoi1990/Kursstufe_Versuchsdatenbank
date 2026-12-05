@@ -38,7 +38,7 @@ Kursstufe_Versuchsdatenbank/
 │   ├── galvanische_zellen.js   # Werkbank-Modul Galvanische Zellen (BF + LF)
 │   └── iodometrie.js           # Werkbank-Modul Iodometrie 1a & Rücktitration 1b (LF)
 ├── tests/                      # Automatisierte Node.js-Tests (node --test)
-└── assets/                     # birklehof_logo.png, mint_logo.png
+└── assets/                     # birklehof_logo.png, mint_logo.png, intro-video.mp4 (austauschbar), intro-poster.jpg
 ```
 
 ---

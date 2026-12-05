@@ -1312,7 +1312,8 @@ details.lf-box:not([open])::details-content {
 }
 
 /* Molecule Structure Modal (<dialog>) */
-dialog.molecule-modal {
+dialog.molecule-modal,
+dialog.intro-video-modal {
   margin: auto;
   padding: 0;
   inline-size: min(96vw, 1140px);
@@ -1329,22 +1330,30 @@ dialog.molecule-modal {
   transition-behavior: allow-discrete;
 }
 
+dialog.intro-video-modal {
+  inline-size: min(94vw, 940px);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  dialog.molecule-modal {
+  dialog.molecule-modal,
+  dialog.intro-video-modal {
     transform: scale(0.95);
   }
 }
 
-dialog.molecule-modal[open] {
+dialog.molecule-modal[open],
+dialog.intro-video-modal[open] {
   display: flex;
   flex-direction: column;
 }
 
-dialog.molecule-modal:modal {
+dialog.molecule-modal:modal,
+dialog.intro-video-modal:modal {
   overscroll-behavior: contain;
 }
 
-dialog.molecule-modal::backdrop {
+dialog.molecule-modal::backdrop,
+dialog.intro-video-modal::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   background-color: rgba(15, 23, 42, 0);
@@ -1355,7 +1364,8 @@ dialog.molecule-modal::backdrop {
   transition-behavior: allow-discrete;
 }
 
-dialog.molecule-modal[open]:where(:not([data-closing])) {
+dialog.molecule-modal[open]:where(:not([data-closing])),
+dialog.intro-video-modal[open]:where(:not([data-closing])) {
   opacity: 1;
 
   @starting-style {
@@ -1381,7 +1391,9 @@ dialog.molecule-modal[open]:where(:not([data-closing])) {
 
 @media (prefers-reduced-motion: reduce) {
   dialog.molecule-modal,
-  dialog.molecule-modal::backdrop {
+  dialog.molecule-modal::backdrop,
+  dialog.intro-video-modal,
+  dialog.intro-video-modal::backdrop {
     transition-duration: 0.1s;
   }
 }
@@ -2405,5 +2417,129 @@ button.is-lf-toggled {
 
   .wb-titration-svg.dropping .titration-drop {
     animation: dropFall 0.35s ease-in;
+  }
+}
+
+/* ==================== EINFÜHRUNGSVIDEO (DESIGNVORSCHLAG 3) ==================== */
+.intro-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 38px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.intro-welcome-strip {
+  background: var(--bg-card);
+  border: 2px solid var(--primary);
+  border-radius: 14px;
+  padding: 0.85rem 1.05rem;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: center;
+}
+
+.intro-welcome-strip[hidden] {
+  display: none;
+}
+
+.intro-thumb-btn {
+  position: relative;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0b1120;
+  aspect-ratio: 16 / 9;
+  display: block;
+  inline-size: 100%;
+}
+
+.intro-thumb-btn img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.intro-thumb-badge {
+  position: absolute;
+  inset-inline-start: 0.5rem;
+  inset-block-end: 0.5rem;
+  background: rgba(11, 17, 32, 0.88);
+  color: #ffffff;
+  border: 1px solid #38bdf8;
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.intro-welcome-copy h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.04rem;
+  font-weight: 800;
+}
+
+.intro-welcome-copy p {
+  margin: 0 0 0.65rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.intro-welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.intro-video-body {
+  padding: 1rem 1.2rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  overflow-y: auto;
+}
+
+.intro-video-wrap {
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0b1120;
+  border: 1px solid var(--border);
+}
+
+.intro-video-wrap video {
+  inline-size: 100%;
+  block-size: auto;
+  display: block;
+}
+
+.intro-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.intro-step-chip {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.52rem 0.72rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .intro-welcome-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .intro-steps-grid {
+    grid-template-columns: 1fr;
   }
 }

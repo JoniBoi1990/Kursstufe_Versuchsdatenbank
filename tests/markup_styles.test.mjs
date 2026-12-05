@@ -67,13 +67,26 @@ test("index.html meets offline file://, accessibility, and DOM contract", () => 
     "molecule-modal-title",
     "molecule-modal-samples",
     "molecule-modal-body",
-    "molecule-modal-close"
+    "molecule-modal-close",
+    "intro-open-btn",
+    "intro-welcome-strip",
+    "intro-welcome-thumb",
+    "intro-welcome-play-btn",
+    "intro-welcome-dismiss-btn",
+    "intro-video-dialog",
+    "intro-video-title",
+    "intro-video-close",
+    "intro-modal-video"
   ]) {
     assert.ok(html.includes(`id="${id}"`), `Missing element id="${id}"`);
   }
   assert.doesNotMatch(html, /<summary>[\s\S]*?<h[1-6]\b/i);
   assert.match(html, /<dialog\b[^>]*id="molecule-modal"[^>]*closedby="any"[^>]*aria-labelledby="molecule-modal-title"/i);
+  assert.match(html, /<dialog\b[^>]*id="intro-video-dialog"[^>]*closedby="any"[^>]*aria-labelledby="intro-video-title"/i);
+  assert.match(html, /<video\b[^>]*id="intro-modal-video"[^>]*width="1280"[^>]*height="720"[^>]*poster="assets\/intro-poster\.jpg"/i);
+  assert.match(html, /<source\s+src="assets\/intro-video\.mp4"\s+type="video\/mp4"/i);
   assert.match(html, /<h1\s+id="molecule-modal-title">/i);
+  assert.match(html, /<h1\s+id="intro-video-title">/i);
   assert.match(html, /<form\s+method="dialog">/i);
   assert.doesNotMatch(html, /role="dialog"/i);
   assert.doesNotMatch(html, /aria-modal/i);
@@ -133,4 +146,6 @@ test("style.css implements Modern Web Guidance for dark-mode, accordion, respons
   assert.match(css, /button:disabled,\s*select:disabled[\s\S]*?cursor:\s*not-allowed/);
   assert.match(css, /button\.wb-step-done:disabled/);
   assert.match(css, /\.wb-lock-hint\b/);
+  assert.match(css, /\.intro-welcome-strip\b/);
+  assert.match(css, /dialog\.intro-video-modal\b/);
 });
