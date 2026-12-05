@@ -346,3 +346,187 @@ test("iodometrie workbench interaction flow handles prep, titration, follow-ups,
   dockEl.dispatch("click", { target: clearBtn });
   assert.equal(ctrl.getWorkbenchState().recordCount, 0);
 });
+
+test("iodometrie preserves window scroll position and avoids redundant dock rebuilds on button clicks", () => {
+  const kh = fs.readFileSync(path.resolve(ROOT, "data/kh_nachweise.js"), "utf8");
+  const iod = fs.readFileSync(path.resolve(ROOT, "data/iodometrie.js"), "utf8");
+  const app = fs.readFileSync(path.resolve(ROOT, "app.js"), "utf8");
+
+  const rafQueue = [];
+  let nextRafId = 1;
+  const scrollCalls = [];
+
+  const sandbox = {
+    window: {},
+    console,
+    scrollX: 0,
+    scrollY: 420,
+    scrollTo(x, y) {
+      this.scrollX = x;
+      this.scrollY = y;
+      scrollCalls.push([x, y]);
+    },
+    requestAnimationFrame(cb) {
+      const id = nextRafId++;
+      rafQueue.push({ id, cb });
+      return id;
+    },
+    cancelAnimationFrame(id) {
+      const idx = rafQueue.findIndex((item) => item.id === id);
+      if (idx >= 0) rafQueue.splice(idx, 1);
+    }
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(kh + "\n" + iod + "\n" + app, sandbox);
+
+  function flushRaf() {
+    while (rafQueue.length > 0) {
+      const item = rafQueue.shift();
+      item.cb();
+    }
+  }
+
+  function parseAttrs(raw) {
+    const attrs = {};
+    const re = /([a-zA-Z0-9:-]+)(?:="([^"]*)")?/g;
+    let m;
+    while ((m = re.exec(raw)) !== null) {
+      attrs[m[1]] = m[2] !== undefined ? m[2] : "";
+    }
+    return attrs;
+  }
+
+  function createScrollTrackingEl(heightPx) {
+    let html = "";
+    const listeners = {};
+    let renderCount = 0;
+    const minBlockHistory = [];
+
+    function makeNode(rawAttrs) {
+      const attrs = parseAttrs(rawAttrs);
+      return {
+        attributes: attrs,
+        disabled: Object.prototype.hasOwnProperty.call(attrs, "disabled"),
+        setAttribute(k, v) { this.attributes[k] = String(v); },
+        getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attributes, k) ? this.attributes[k] : null; },
+        closest(sel) {
+          const m = /^\[([a-zA-Z0-9-]+)(?:=['"]?([^'"\]]+)['"]?)?\]$/.exec(sel);
+          if (!m) return null;
+          if (!Object.prototype.hasOwnProperty.call(this.attributes, m[1])) return null;
+          if (m[2] !== undefined && this.attributes[m[1]] !== m[2]) return null;
+          return this;
+        }
+      };
+    }
+
+    return {
+      hidden: false,
+      open: false,
+      disabled: false,
+      offsetHeight: heightPx,
+      style: { minBlockSize: "" },
+      classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+      attributes: {},
+      set innerHTML(val) {
+        renderCount += 1;
+        minBlockHistory.push(this.style.minBlockSize);
+        // Simulate browser collapsing height and clamping scrollY to 0 when innerHTML is replaced
+        sandbox.scrollY = 0;
+        html = String(val);
+      },
+      get innerHTML() { return html; },
+      get renderCount() { return renderCount; },
+      get minBlockHistory() { return minBlockHistory; },
+      setAttribute(k, v) { this.attributes[k] = String(v); },
+      getAttribute(k) { return this.attributes[k] ?? null; },
+      addEventListener(type, fn) {
+        if (!listeners[type]) listeners[type] = [];
+        listeners[type].push(fn);
+      },
+      removeEventListener(type, fn) {
+        if (!listeners[type]) return;
+        listeners[type] = listeners[type].filter((f) => f !== fn);
+      },
+      dispatch(type, event) {
+        (listeners[type] || []).forEach((fn) => fn(event));
+      },
+      querySelectorAll: () => [],
+      querySelector: () => null,
+      closest: () => null,
+      findBtn(action, val) {
+        const btns = [...html.matchAll(/<button\s+([^>]*)>([\s\S]*?)<\/button>/g)].map((m) => makeNode(m[1]));
+        return btns.find((b) => b.getAttribute("data-wb-action") === action && (val === undefined || b.getAttribute("data-val") === String(val))) || null;
+      }
+    };
+  }
+
+  const elements = new Map();
+  const mockDoc = {
+    documentElement: createScrollTrackingEl(0),
+    getElementById(id) {
+      if (!elements.has(id)) {
+        const h = id === "workbench-stage" ? 640 : id === "workbench-dock" ? 480 : 0;
+        elements.set(id, createScrollTrackingEl(h));
+      }
+      return elements.get(id);
+    },
+    querySelectorAll: () => [],
+    addEventListener() {}
+  };
+
+  const ctrl = sandbox.VersuchsDBApp.initVersuchsDatenbank({
+    document: mockDoc,
+    storage: null,
+    db: sandbox.VERSUCHS_DATENBANK
+  });
+  ctrl.toggleAllLf(true);
+  ctrl.selectExperiment("iodometrie");
+  flushRaf();
+
+  const stageEl = mockDoc.getElementById("workbench-stage");
+  const dockEl = mockDoc.getElementById("workbench-dock");
+  const stageRendersAfterMount = stageEl.renderCount;
+  const dockRendersAfterMount = dockEl.renderCount;
+
+  // User scrolls down to read controls and clicks prep -> quickstart -> +1.0 mL -> +0.1 mL
+  sandbox.scrollY = 420;
+  stageEl.dispatch("click", { target: stageEl.findBtn("1a-prep", 1) });
+  assert.equal(sandbox.scrollY, 420, "scrollY must stay preserved after 1a-prep");
+  assert.equal(stageEl.style.minBlockSize, "640px");
+  flushRaf();
+  assert.equal(stageEl.style.minBlockSize, "");
+  assert.equal(sandbox.scrollY, 420);
+
+  stageEl.dispatch("click", { target: stageEl.findBtn("1a-quickstart") });
+  flushRaf();
+  assert.equal(sandbox.scrollY, 420, "scrollY must stay preserved after 1a-quickstart");
+  assert.equal(dockEl.renderCount, dockRendersAfterMount, "dock must not rebuild on quickstart");
+
+  stageEl.dispatch("click", { target: stageEl.findBtn("1a-add", 1) });
+  flushRaf();
+  assert.equal(sandbox.scrollY, 420, "scrollY must stay preserved after +1,0 mL");
+  assert.equal(dockEl.renderCount, dockRendersAfterMount, "dock must not rebuild before reaching EP");
+
+  stageEl.dispatch("click", { target: stageEl.findBtn("1a-add", 0.1) });
+  flushRaf();
+  assert.equal(sandbox.scrollY, 420, "scrollY must stay preserved after +0,1 mL");
+  assert.equal(dockEl.renderCount, dockRendersAfterMount, "dock must not rebuild before reaching EP");
+
+  // Titrate up to EP (7.9 mL): dock rebuilds once at EP and scrollY stays preserved
+  for (let i = 0; i < 6; i += 1) {
+    stageEl.dispatch("click", { target: stageEl.findBtn("1a-add", 1) });
+    flushRaf();
+  }
+  for (let i = 0; i < 8; i += 1) {
+    stageEl.dispatch("click", { target: stageEl.findBtn("1a-add", 0.1) });
+    flushRaf();
+  }
+  assert.equal(ctrl.getWorkbenchState().v1a.vol, 7.9);
+  assert.equal(ctrl.getWorkbenchState().recordCount, 1);
+  assert.equal(dockEl.renderCount, dockRendersAfterMount + 1, "dock rebuilds when EP record is added");
+  assert.equal(sandbox.scrollY, 420, "scrollY must still be 420 after EP dock update");
+  assert.ok(scrollCalls.length > 0);
+  const stageLockHistory = stageEl.minBlockHistory.slice(stageRendersAfterMount);
+  assert.ok(stageLockHistory.length > 0 && stageLockHistory.every((v) => v === "640px"));
+});

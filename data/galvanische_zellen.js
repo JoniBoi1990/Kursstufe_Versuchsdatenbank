@@ -319,6 +319,7 @@
     const GP = root.GZParticles;
     const { stageEl, dockEl, getLfActive, store, doc } = ctx;
     if (!C || !stageEl || !dockEl) return null;
+    const targetDoc = doc || stageEl.ownerDocument || (typeof root.document !== "undefined" ? root.document : null);
 
     let saved = {};
     try {
@@ -359,6 +360,86 @@
 
     let cellView = null;
     let dlView = null;
+    let activeRafs = [];
+
+    function clearRafs() {
+      if (typeof root.cancelAnimationFrame === "function") {
+        activeRafs.forEach((id) => root.cancelAnimationFrame(id));
+      }
+      activeRafs = [];
+    }
+
+    function preserveScrollDuringRender(targets, renderFn) {
+      const canScrollTo = typeof root.scrollTo === "function";
+      const prevX = typeof root.scrollX === "number" ? root.scrollX : 0;
+      const prevY = typeof root.scrollY === "number"
+        ? root.scrollY
+        : (targetDoc && targetDoc.documentElement && typeof targetDoc.documentElement.scrollTop === "number"
+            ? targetDoc.documentElement.scrollTop
+            : 0);
+
+      let focusSel = null;
+      const activeEl = targetDoc && targetDoc.activeElement;
+      const inStage = Boolean(
+        activeEl &&
+        typeof activeEl.getAttribute === "function" &&
+        (typeof stageEl.contains !== "function" || stageEl.contains(activeEl))
+      );
+      if (inStage) {
+        const action = activeEl.getAttribute("data-wb-action");
+        const val = activeEl.getAttribute("data-val");
+        const change = activeEl.getAttribute("data-wb-change");
+        if (action) {
+          focusSel = `[data-wb-action="${action}"]${val !== null ? `[data-val="${val}"]` : ""}`;
+        } else if (change) {
+          focusSel = `[data-wb-change="${change}"]`;
+        }
+      }
+
+      const locked = [];
+      targets.forEach((el) => {
+        if (el && el.style && typeof el.offsetHeight === "number" && el.offsetHeight > 0) {
+          el.style.minBlockSize = `${el.offsetHeight}px`;
+          locked.push(el);
+        }
+      });
+
+      renderFn();
+
+      if (focusSel && typeof stageEl.querySelector === "function") {
+        const nextCtrl = stageEl.querySelector(focusSel);
+        if (nextCtrl && !nextCtrl.disabled && typeof nextCtrl.focus === "function") {
+          try {
+            nextCtrl.focus({ preventScroll: true });
+          } catch {
+            nextCtrl.focus();
+          }
+        }
+      }
+
+      if (canScrollTo && root.scrollY !== prevY) {
+        root.scrollTo(prevX, prevY);
+      }
+
+      const release = () => {
+        locked.forEach((el) => {
+          if (el.style) el.style.minBlockSize = "";
+        });
+        if (canScrollTo && root.scrollY !== prevY) {
+          root.scrollTo(prevX, prevY);
+        }
+      };
+
+      if (locked.length > 0 && typeof root.requestAnimationFrame === "function") {
+        const rafId = root.requestAnimationFrame(() => {
+          activeRafs = activeRafs.filter((id) => id !== rafId);
+          release();
+        });
+        activeRafs.push(rafId);
+      } else {
+        release();
+      }
+    }
 
     function persist() {
       if (!store) return;
@@ -463,7 +544,7 @@
       };
     }
 
-    function renderStage() {
+    function writeStageHtml() {
       const lfActive = Boolean(getLfActive());
       if (!lfActive && wb.subMode !== "cell") {
         wb.subMode = "cell";
@@ -497,6 +578,50 @@
         const anodeTxt = analysis.valid && analysis.anodeSide ? `${P[wb.lab[analysis.anodeSide].metal].id} (${analysis.anodeSide === "left" ? "links" : "rechts"})` : "—";
         const cathodeTxt = analysis.valid && analysis.cathodeSide ? `${P[wb.lab[analysis.cathodeSide].metal].id} (${analysis.cathodeSide === "left" ? "links" : "rechts"})` : "—";
 
+        const halfcellCardHtml = `
+          <div class="wb-ctrl-card">
+            <div class="wb-ctrl-head">
+              <span>1. Halbzellen vorbereiten</span>
+              ${lfActive ? `<button type="button" class="ghost-btn wb-btn-sm${wb.lab.expertMode ? " is-lf-toggled" : ""}" data-wb-action="toggle-expert" aria-pressed="${wb.lab.expertMode}">Expertenmodus (Nernst)</button>` : ""}
+            </div>
+            <div class="wb-halfcell-grid">
+              <fieldset class="wb-halfcell">
+                <legend>Becherglas links</legend>
+                <label>Metallblech <select class="wb-select" data-wb-change="left-metal">${metalOpts(wb.lab.left.metal)}</select></label>
+                <label>Elektrolyt <select class="wb-select" data-wb-change="left-elec">${elecOpts(wb.lab.left.electrolyte)}</select></label>
+                ${lfActive && wb.lab.expertMode ? `<label>Konzentration <select class="wb-select" data-wb-change="left-c">${concOpts(wb.lab.left.c)}</select></label>` : ""}
+              </fieldset>
+              <fieldset class="wb-halfcell">
+                <legend>Becherglas rechts</legend>
+                <label>Metallblech <select class="wb-select" data-wb-change="right-metal">${metalOpts(wb.lab.right.metal)}</select></label>
+                <label>Elektrolyt <select class="wb-select" data-wb-change="right-elec">${elecOpts(wb.lab.right.electrolyte)}</select></label>
+                ${lfActive && wb.lab.expertMode ? `<label>Konzentration <select class="wb-select" data-wb-change="right-c">${concOpts(wb.lab.right.c)}</select></label>` : ""}
+              </fieldset>
+            </div>
+            <div class="wb-btn-row">
+              <button type="button" class="ghost-btn wb-btn-sm" data-wb-action="next-core">Nächste offene Kernzelle</button>
+              <button type="button" class="ghost-btn wb-btn-sm" data-wb-action="random-cell">Zufällige Zelle</button>
+            </div>
+          </div>`;
+
+        const circuitCardHtml = `
+          <div class="wb-ctrl-card">
+            <div class="wb-ctrl-head"><span>2. Kabel, Verbraucher &amp; Salzbrücke</span></div>
+            <div class="wb-btn-row">
+              <button type="button" class="${wb.lab.cables ? "primary-btn" : "ghost-btn"} wb-btn-sm" data-wb-action="toggle-cables">${wb.lab.cables ? "Kabel angeschlossen" : "Kabel anschließen"}</button>
+              <button type="button" class="ghost-btn wb-btn-sm" data-wb-action="swap-cables"${wb.lab.cables ? "" : " disabled"}>⇄ Kabel tauschen</button>
+              <button type="button" class="${wb.lab.device === "motor" ? "secondary-btn" : "ghost-btn"} wb-btn-sm" data-wb-action="toggle-device">${wb.lab.device === "motor" ? "Motor + Amperemeter" : "Voltmeter (hochohmig)"}</button>
+            </div>
+            <div class="wb-btn-row">
+              <button type="button" class="${wb.lab.bridge === "kno3" ? "primary-btn" : "ghost-btn"} wb-btn-sm" data-wb-action="set-bridge" data-val="kno3">KNO₃-Salzbrücke</button>
+              <button type="button" class="${wb.lab.bridge === "dry" ? "primary-btn" : "ghost-btn"} wb-btn-sm" data-wb-action="set-bridge" data-val="dry">Trockenes Papier</button>
+              <button type="button" class="${wb.lab.bridge === "none" ? "primary-btn" : "ghost-btn"} wb-btn-sm" data-wb-action="set-bridge" data-val="none">Keine Brücke</button>
+            </div>
+            <div class="wb-btn-row">
+              <button type="button" class="secondary-btn" data-wb-action="record-cell"${canRecord ? "" : " disabled"}>＋ Messwert ins Protokoll übernehmen</button>
+            </div>
+          </div>`;
+
         const particlePanel = `
           <div class="wb-particle-panel">
             <div class="wb-subtoolbar">
@@ -515,6 +640,7 @@
                 ? renderWaterModelSvg(C, wb.lab, analysis)
                 : `<canvas id="wb-gz-cell-canvas" class="wb-particle-canvas" width="960" height="540" aria-label="Animierte Teilchenebene der galvanischen Zelle"></canvas>`}
             </div>
+            ${circuitCardHtml}
           </div>`;
 
         const apparatusPanel = `
@@ -528,51 +654,6 @@
             <p class="wb-status-box" data-tone="${statusInfo.kind}" aria-live="polite"><strong>${escapeHtml(statusInfo.badge)}:</strong> ${escapeHtml(statusInfo.text)}</p>
           </div>`;
 
-        const controlsHtml = `
-          <div class="wb-controls-stack">
-            <div class="wb-ctrl-card">
-              <div class="wb-ctrl-head">
-                <span>1. Halbzellen vorbereiten</span>
-                ${lfActive ? `<button type="button" class="ghost-btn wb-btn-sm${wb.lab.expertMode ? " is-lf-toggled" : ""}" data-wb-action="toggle-expert" aria-pressed="${wb.lab.expertMode}">Expertenmodus (Nernst)</button>` : ""}
-              </div>
-              <div class="wb-halfcell-grid">
-                <fieldset class="wb-halfcell">
-                  <legend>Becherglas links</legend>
-                  <label>Metallblech <select class="wb-select" data-wb-change="left-metal">${metalOpts(wb.lab.left.metal)}</select></label>
-                  <label>Elektrolyt <select class="wb-select" data-wb-change="left-elec">${elecOpts(wb.lab.left.electrolyte)}</select></label>
-                  ${lfActive && wb.lab.expertMode ? `<label>Konzentration <select class="wb-select" data-wb-change="left-c">${concOpts(wb.lab.left.c)}</select></label>` : ""}
-                </fieldset>
-                <fieldset class="wb-halfcell">
-                  <legend>Becherglas rechts</legend>
-                  <label>Metallblech <select class="wb-select" data-wb-change="right-metal">${metalOpts(wb.lab.right.metal)}</select></label>
-                  <label>Elektrolyt <select class="wb-select" data-wb-change="right-elec">${elecOpts(wb.lab.right.electrolyte)}</select></label>
-                  ${lfActive && wb.lab.expertMode ? `<label>Konzentration <select class="wb-select" data-wb-change="right-c">${concOpts(wb.lab.right.c)}</select></label>` : ""}
-                </fieldset>
-              </div>
-              <div class="wb-btn-row">
-                <button type="button" class="ghost-btn wb-btn-sm" data-wb-action="next-core">Nächste offene Kernzelle</button>
-                <button type="button" class="ghost-btn wb-btn-sm" data-wb-action="random-cell">Zufällige Zelle</button>
-              </div>
-            </div>
-
-            <div class="wb-ctrl-card">
-              <div class="wb-ctrl-head"><span>2. Kabel, Verbraucher &amp; Salzbrücke</span></div>
-              <div class="wb-btn-row">
-                <button type="button" class="${wb.lab.cables ? "primary-btn" : "ghost-btn"} wb-btn-sm" data-wb-action="toggle-cables">${wb.lab.cables ? "Kabel angeschlossen" : "Kabel anschließen"}</button>
-                <button type="button" class="ghost-btn wb-btn-sm" data-wb-action="swap-cables"${wb.lab.cables ? "" : " disabled"}>⇄ Kabel tauschen</button>
-                <button type="button" class="${wb.lab.device === "motor" ? "secondary-btn" : "ghost-btn"} wb-btn-sm" data-wb-action="toggle-device">${wb.lab.device === "motor" ? "Motor + Amperemeter" : "Voltmeter (hochohmig)"}</button>
-              </div>
-              <div class="wb-btn-row">
-                <button type="button" class="${wb.lab.bridge === "kno3" ? "primary-btn" : "ghost-btn"} wb-btn-sm" data-wb-action="set-bridge" data-val="kno3">KNO₃-Salzbrücke</button>
-                <button type="button" class="${wb.lab.bridge === "dry" ? "primary-btn" : "ghost-btn"} wb-btn-sm" data-wb-action="set-bridge" data-val="dry">Trockenes Papier</button>
-                <button type="button" class="${wb.lab.bridge === "none" ? "primary-btn" : "ghost-btn"} wb-btn-sm" data-wb-action="set-bridge" data-val="none">Keine Brücke</button>
-              </div>
-              <div class="wb-btn-row">
-                <button type="button" class="secondary-btn" data-wb-action="record-cell"${canRecord ? "" : " disabled"}>＋ Messwert ins Protokoll übernehmen</button>
-              </div>
-            </div>
-          </div>`;
-
         const viewBar = `
           <div class="wb-toolbar-row">
             ${subModeBar}
@@ -584,11 +665,11 @@
           </div>`;
 
         if (wb.stageView === "split") {
-          bodyHtml = `${viewBar}<div class="wb-split-stages">${apparatusPanel}${particlePanel}</div>${controlsHtml}`;
+          bodyHtml = `${viewBar}<div class="wb-split-stages">${apparatusPanel}${particlePanel}</div><div class="wb-controls-stack">${halfcellCardHtml}</div>`;
         } else if (wb.stageView === "particles") {
-          bodyHtml = `${viewBar}<div class="wb-grid">${particlePanel}${controlsHtml}</div>`;
+          bodyHtml = `${viewBar}<div class="wb-grid">${particlePanel}<div class="wb-controls-stack">${halfcellCardHtml}</div></div>`;
         } else {
-          bodyHtml = `${viewBar}<div class="wb-grid">${apparatusPanel}${controlsHtml}</div>`;
+          bodyHtml = `${viewBar}<div class="wb-grid">${apparatusPanel}<div class="wb-controls-stack">${halfcellCardHtml}${circuitCardHtml}</div></div>`;
         }
       } else if (wb.subMode === "doublelayer") {
         bodyHtml = `
@@ -672,7 +753,7 @@
       mountCanvases(analysis);
     }
 
-    function renderDock() {
+    function writeDockHtml() {
       const lfActive = Boolean(getLfActive());
       const P = C.PAIRS;
       const combos = C.coreCombos();
@@ -769,9 +850,19 @@
       `;
     }
 
+    function renderStage() {
+      preserveScrollDuringRender([stageEl], writeStageHtml);
+    }
+
+    function renderDock() {
+      preserveScrollDuringRender([dockEl], writeDockHtml);
+    }
+
     function renderAll() {
-      renderStage();
-      renderDock();
+      preserveScrollDuringRender([stageEl, dockEl], () => {
+        writeStageHtml();
+        writeDockHtml();
+      });
     }
 
     function syncDockTabs() {
@@ -793,7 +884,7 @@
 
     function onStageClick(event) {
       const btn = event.target && event.target.closest && event.target.closest("[data-wb-action]");
-      if (!btn) return;
+      if (!btn || btn.disabled) return;
       const act = btn.getAttribute("data-wb-action");
       const val = btn.getAttribute("data-val");
 
@@ -842,19 +933,19 @@
           break;
         case "toggle-cables":
           wb.lab.cables = !wb.lab.cables;
-          renderAll();
+          renderStage();
           break;
         case "swap-cables":
           wb.lab.redSide = wb.lab.redSide === "left" ? "right" : "left";
-          renderAll();
+          renderStage();
           break;
         case "toggle-device":
           wb.lab.device = wb.lab.device === "voltmeter" ? "motor" : "voltmeter";
-          renderAll();
+          renderStage();
           break;
         case "set-bridge":
           wb.lab.bridge = val;
-          renderAll();
+          renderStage();
           break;
         case "next-core": {
           const open = C.coreCombos().find((c) => !wb.records[c.key]) || C.coreCombos()[0];
@@ -1012,7 +1103,13 @@
       wb.dockTab = order[nextIdx];
       syncDockTabs();
       const targetBtn = dockEl.querySelector && dockEl.querySelector(`[data-wb-dock="${wb.dockTab}"]`);
-      if (targetBtn && typeof targetBtn.focus === "function") targetBtn.focus();
+      if (targetBtn && typeof targetBtn.focus === "function") {
+        try {
+          targetBtn.focus({ preventScroll: true });
+        } catch {
+          targetBtn.focus();
+        }
+      }
     }
 
     function onDockBeforeMatch(event) {
@@ -1046,6 +1143,7 @@
         if (dlView && typeof dlView.redrawTheme === "function") dlView.redrawTheme();
       },
       destroy() {
+        clearRafs();
         destroyViews();
         if (typeof stageEl.removeEventListener === "function") {
           stageEl.removeEventListener("click", onStageClick);

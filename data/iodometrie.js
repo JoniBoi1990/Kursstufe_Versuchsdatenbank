@@ -353,8 +353,9 @@
   };
 
   function createIodometrieWorkbench(ctx) {
-    const { stageEl, dockEl, store } = ctx;
+    const { stageEl, dockEl, store, doc: ctxDoc } = ctx;
     if (!stageEl || !dockEl) return null;
+    const doc = ctxDoc || stageEl.ownerDocument || (typeof root.document !== "undefined" ? root.document : null);
 
     let saved = {};
     try {
@@ -387,6 +388,7 @@
     let autoCancelled = false;
     let autoRunning = false;
     let activeTimers = [];
+    let activeRafs = [];
 
     function persist() {
       if (!store) return;
@@ -405,6 +407,10 @@
     function clearTimers() {
       activeTimers.forEach((id) => clearTimeout(id));
       activeTimers = [];
+      if (typeof root.cancelAnimationFrame === "function") {
+        activeRafs.forEach((id) => root.cancelAnimationFrame(id));
+      }
+      activeRafs = [];
     }
 
     function sleep(ms) {
@@ -414,7 +420,80 @@
       });
     }
 
+    function preserveScrollDuringRender(targets, renderFn) {
+      const canScrollTo = typeof root.scrollTo === "function";
+      const prevX = typeof root.scrollX === "number" ? root.scrollX : 0;
+      const prevY = typeof root.scrollY === "number"
+        ? root.scrollY
+        : (doc && doc.documentElement && typeof doc.documentElement.scrollTop === "number"
+            ? doc.documentElement.scrollTop
+            : 0);
+
+      let focusSel = null;
+      const activeEl = doc && doc.activeElement;
+      const inStage = Boolean(
+        activeEl &&
+        typeof activeEl.getAttribute === "function" &&
+        (typeof stageEl.contains !== "function" || stageEl.contains(activeEl))
+      );
+      if (inStage) {
+        const action = activeEl.getAttribute("data-wb-action");
+        const val = activeEl.getAttribute("data-val");
+        const change = activeEl.getAttribute("data-wb-change");
+        if (action) {
+          focusSel = `[data-wb-action="${action}"]${val !== null ? `[data-val="${val}"]` : ""}`;
+        } else if (change) {
+          focusSel = `[data-wb-change="${change}"]`;
+        }
+      }
+
+      const locked = [];
+      targets.forEach((el) => {
+        if (el && el.style && typeof el.offsetHeight === "number" && el.offsetHeight > 0) {
+          el.style.minBlockSize = `${el.offsetHeight}px`;
+          locked.push(el);
+        }
+      });
+
+      renderFn();
+
+      if (focusSel && typeof stageEl.querySelector === "function") {
+        const nextCtrl = stageEl.querySelector(focusSel);
+        if (nextCtrl && !nextCtrl.disabled && typeof nextCtrl.focus === "function") {
+          try {
+            nextCtrl.focus({ preventScroll: true });
+          } catch {
+            nextCtrl.focus();
+          }
+        }
+      }
+
+      if (canScrollTo && root.scrollY !== prevY) {
+        root.scrollTo(prevX, prevY);
+      }
+
+      const release = () => {
+        locked.forEach((el) => {
+          if (el.style) el.style.minBlockSize = "";
+        });
+        if (canScrollTo && root.scrollY !== prevY) {
+          root.scrollTo(prevX, prevY);
+        }
+      };
+
+      if (locked.length > 0 && typeof root.requestAnimationFrame === "function") {
+        const rafId = root.requestAnimationFrame(() => {
+          activeRafs = activeRafs.filter((id) => id !== rafId);
+          release();
+        });
+        activeRafs.push(rafId);
+      } else {
+        release();
+      }
+    }
+
     function maybeRecordCurrent() {
+      const before = JSON.stringify(wb.records);
       if (wb.variant === "1a") {
         const s = compute1aState(wb.v1a);
         if (s.reachedEp) {
@@ -441,9 +520,10 @@
           };
         }
       }
+      return JSON.stringify(wb.records) !== before;
     }
 
-    function renderStage() {
+    function writeStageHtml() {
       const is1a = wb.variant === "1a";
       const s1a = compute1aState(wb.v1a);
       const s1b = compute1bState(wb.v1b);
@@ -625,7 +705,7 @@
       `;
     }
 
-    function renderDock() {
+    function writeDockHtml() {
       const recList = Object.values(wb.records);
       const rowsHtml = recList.map((r) => `<tr>
         <td><strong>${escapeHtml(r.variant)}</strong></td>
@@ -701,9 +781,19 @@
       `;
     }
 
+    function renderStage() {
+      preserveScrollDuringRender([stageEl], writeStageHtml);
+    }
+
+    function renderDock() {
+      preserveScrollDuringRender([dockEl], writeDockHtml);
+    }
+
     function renderAll() {
-      renderStage();
-      renderDock();
+      preserveScrollDuringRender([stageEl, dockEl], () => {
+        writeStageHtml();
+        writeDockHtml();
+      });
     }
 
     function syncDockTabs() {
@@ -747,9 +837,10 @@
       }
       autoRunning = false;
       if (!autoCancelled) {
-        maybeRecordCurrent();
+        const recChanged = maybeRecordCurrent();
         persist();
-        renderAll();
+        if (recChanged) renderAll();
+        else renderStage();
       }
     }
 
@@ -770,9 +861,10 @@
       }
       autoRunning = false;
       if (!autoCancelled) {
-        maybeRecordCurrent();
+        const recChanged = maybeRecordCurrent();
         persist();
-        renderAll();
+        if (recChanged) renderAll();
+        else renderStage();
       }
     }
 
@@ -801,12 +893,14 @@
           persist();
           renderStage();
           break;
-        case "1a-add":
+        case "1a-add": {
           wb.v1a.vol = Math.min(10.0, Math.round((wb.v1a.vol + Number(val)) * 10) / 10);
-          maybeRecordCurrent();
+          const recChanged = maybeRecordCurrent();
           persist();
-          renderAll();
+          if (recChanged) renderAll();
+          else renderStage();
           break;
+        }
         case "1a-auto":
           runAuto1a();
           break;
@@ -815,18 +909,22 @@
           persist();
           renderStage();
           break;
-        case "1a-fa":
+        case "1a-fa": {
           wb.v1a.fa = true;
-          maybeRecordCurrent();
+          const recChanged = maybeRecordCurrent();
           persist();
-          renderAll();
+          if (recChanged) renderAll();
+          else renderStage();
           break;
-        case "1a-fb":
+        }
+        case "1a-fb": {
           wb.v1a.fb = true;
-          maybeRecordCurrent();
+          const recChanged = maybeRecordCurrent();
           persist();
-          renderAll();
+          if (recChanged) renderAll();
+          else renderStage();
           break;
+        }
         case "1b-prep":
           wb.v1b.step = Number(val);
           if (wb.v1b.step === 4) wb.v1b.vol = 0;
@@ -839,12 +937,14 @@
           persist();
           renderStage();
           break;
-        case "1b-add":
+        case "1b-add": {
           wb.v1b.vol = Math.min(10.0, Math.round((wb.v1b.vol + Number(val)) * 10) / 10);
-          maybeRecordCurrent();
+          const recChanged = maybeRecordCurrent();
           persist();
-          renderAll();
+          if (recChanged) renderAll();
+          else renderStage();
           break;
+        }
         case "1b-auto":
           runAuto1b();
           break;
@@ -896,7 +996,13 @@
       wb.dockTab = order[nextIdx];
       syncDockTabs();
       const targetBtn = dockEl.querySelector && dockEl.querySelector(`[data-wb-dock="${wb.dockTab}"]`);
-      if (targetBtn && typeof targetBtn.focus === "function") targetBtn.focus();
+      if (targetBtn && typeof targetBtn.focus === "function") {
+        try {
+          targetBtn.focus({ preventScroll: true });
+        } catch {
+          targetBtn.focus();
+        }
+      }
     }
 
     function onDockBeforeMatch(event) {
