@@ -53,6 +53,25 @@ test("GOD-Test is strictly specific for D-Glucose at room temperature", () => {
   assert.match(negSvg, /D-Fructose/);
   assert.doesNotMatch(negSvg, /H₂O₂/);
   assert.match(negSvg, /Schlüssel-Schloss passt nicht.*Testfeld.*gelb/i);
+
+  const godMalSvg = god.particleModel.renderSvg("maltose", {
+    reagentAdded: true,
+    heated: false,
+    outcome: god.labConfig.getOutcome("maltose", { reagentAdded: true, heated: false })
+  });
+  assert.equal((godMalSvg.match(/<polygon\b/g) || []).length, 2);
+  assert.equal((godMalSvg.match(/>Glc</g) || []).length, 2);
+  assert.match(godMalSvg, /Maltose/);
+  assert.doesNotMatch(godMalSvg, />Mal</);
+
+  const godSacSvg = god.particleModel.renderSvg("saccharose", {
+    reagentAdded: true,
+    heated: false,
+    outcome: god.labConfig.getOutcome("saccharose", { reagentAdded: true, heated: false })
+  });
+  assert.match(godSacSvg, />Glc</);
+  assert.match(godSacSvg, />Fru</);
+  assert.match(godSacSvg, /Saccharose/);
 });
 
 test("Benedict and Tollens require reagent before heat and distinguish reducing vs non-reducing", () => {
@@ -97,6 +116,31 @@ test("Benedict and Tollens require reagent before heat and distinguish reducing 
   for (const sampleId of ["glucose", "maltose"]) {
     const tSvg = tollens.particleModel.renderSvg(sampleId, { reagentAdded: true, heated: true });
     assert.match(tSvg, /Halbacetal/);
+  }
+  for (const exp of [benedict, tollens]) {
+    const malSvg = exp.particleModel.renderSvg("maltose", { reagentAdded: true, heated: false });
+    assert.doesNotMatch(malSvg, />Mal</);
+    assert.match(malSvg, /Disaccharid/);
+    assert.match(malSvg, /α-1,4/);
+    assert.match(malSvg, />CHO</);
+    assert.match(malSvg, />CH₂OH</);
+    assert.equal((malSvg.match(/>Glc</g) || []).length, 3);
+
+    const glcSvg = exp.particleModel.renderSvg("glucose", { reagentAdded: true, heated: false });
+    assert.equal((glcSvg.match(/>Glc</g) || []).length, 1);
+    assert.match(glcSvg, />CHO</);
+    assert.match(glcSvg, />CH₂OH</);
+    assert.match(glcSvg, />HO</);
+    assert.match(glcSvg, />OH</);
+
+    const staSvg = exp.particleModel.renderSvg("staerke", { reagentAdded: true, heated: true });
+    assert.equal((staSvg.match(/>Glc</g) || []).length, 6);
+    assert.match(staSvg, />CHO</);
+    assert.match(staSvg, />CH₂OH</);
+    assert.match(staSvg, />HO</);
+    assert.match(staSvg, />OH</);
+    assert.match(staSvg, /Verschwindend wenige freie Endgruppen/);
+    assert.match(staSvg, /praktisch negativ/);
   }
   assert.match(tollens.particleModel.renderSvg("fructose", { reagentAdded: true, heated: true }), /Endiol/);
   assert.match(tollens.particleModel.renderSvg("saccharose", { reagentAdded: true, heated: true }), /Vollacetal/);

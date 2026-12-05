@@ -71,9 +71,10 @@
     const stroke = (opts && opts.stroke) || "#1d4ed8";
     const label = (opts && opts.label) || "";
     const textFill = (opts && opts.textFill) || "#0f172a";
+    const fontSize = (opts && opts.fontSize) || 9;
     return `<g>
       <polygon points="${hexPoints(cx, cy, r)}" fill="${fill}" stroke="${stroke}" stroke-width="2" />
-      ${label ? `<text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="${textFill}">${label}</text>` : ""}
+      ${label ? `<text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-size="${fontSize}" font-weight="700" fill="${textFill}">${label}</text>` : ""}
     </g>`;
   }
 
@@ -96,7 +97,7 @@
           .join("");
         return `<svg viewBox="0 0 360 175" class="particle-svg" data-helix="open" role="img" aria-label="Thermisch entwundene Amylose-Sechseck-Kette bei 80 Grad Celsius">
           <rect x="4" y="4" width="352" height="167" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.14"/>
-          <text x="18" y="24" font-size="11.5" font-weight="700" fill="currentColor">Amylose bei 80 °C: Helix geweitet (H-Brücken gelöst)</text>
+          <text x="18" y="24" font-size="10.5" font-weight="700" fill="currentColor">Amylose bei 80 °C: Helix geweitet (H-Brücken gelöst)</text>
           ${hexes}
           <g transform="translate(80,130)">
             <circle cx="0" cy="0" r="6" fill="#b45309"/><circle cx="14" cy="0" r="6" fill="#d97706"/><circle cx="28" cy="0" r="6" fill="#b45309"/>
@@ -120,9 +121,9 @@
         ? `<g>
             <line x1="88" y1="74" x2="292" y2="74" stroke="#1e1b4b" stroke-width="10" stroke-linecap="round" opacity="0.22"/>
             ${[105, 125, 145, 185, 205, 225, 255, 275].map((x) => `<circle cx="${x}" cy="74" r="6.5" fill="#1e1b4b"/>`).join("")}
-            <text x="180" y="136" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">Polyiodid-Kette (I₃⁻ / I₅⁻) in Sechseck-Helix → tiefblau</text>
+            <text x="180" y="136" text-anchor="middle" font-size="10" font-weight="700" fill="#1e3a8a">Polyiodid-Kette (I₃⁻ / I₅⁻) in Sechseck-Helix → tiefblau</text>
           </g>`
-        : `<text x="180" y="136" text-anchor="middle" font-size="11.5" font-weight="600" fill="currentColor">α-1,4-Sechseck-Helix der Amylose (wartet auf Lugol-Zugabe)</text>`;
+        : `<text x="180" y="136" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor">α-1,4-Sechseck-Helix der Amylose (wartet auf Lugol-Zugabe)</text>`;
       return `<svg viewBox="0 0 360 175" class="particle-svg" data-helix="closed" role="img" aria-label="Amylose-Helix aus Glucose-Sechsecken mit Polyiodid-Einlagerung">
         <rect x="4" y="4" width="352" height="167" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.14"/>
         <text x="18" y="24" font-size="11.5" font-weight="700" fill="currentColor">Amylose (α-1,4-verknüpfte Sechseck-Helix)</text>
@@ -147,7 +148,7 @@
       ].join("");
       const status = reagentAdded
         ? helixState === "open"
-          ? `<text x="180" y="152" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b45309">Bei 80 °C gelöst: kürzere Iod-Ketten entweichen → entfärbt</text>`
+          ? `<text x="180" y="152" text-anchor="middle" font-size="10" font-weight="700" fill="#b45309">Bei 80 °C gelöst: kürzere Iod-Ketten entweichen → entfärbt</text>`
           : `${[195, 215, 235].map((x) => `<circle cx="${x}" cy="52" r="5.5" fill="#581c87"/>`).join("")}
              <text x="180" y="152" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6b21a8">α-1,6-Verzweigung → kürzere Helices → rotviolett</text>`
         : `<text x="180" y="152" text-anchor="middle" font-size="11.5" font-weight="600" fill="currentColor">Verzweigte Sechseck-Ketten (α-1,4 & α-1,6)</text>`;
@@ -177,7 +178,7 @@
       const iodOutside = reagentAdded
         ? `<circle cx="130" cy="134" r="5.5" fill="#d97706"/><circle cx="144" cy="134" r="5.5" fill="#b45309"/><circle cx="158" cy="134" r="5.5" fill="#d97706"/>
            <text x="172" y="138" font-size="11" font-weight="700" fill="#b45309">Kein Hohlraum → I₃⁻ bleibt frei (negativ)</text>`
-        : `<text x="180" y="138" text-anchor="middle" font-size="11.5" font-weight="600" fill="currentColor">Jedes 2. Sechseck 180° gedreht → gestreckt (keine Helix)</text>`;
+        : `<text x="180" y="138" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor">Jedes 2. Sechseck 180° gedreht → gestreckt (keine Helix)</text>`;
 
       return `<svg viewBox="0 0 360 175" class="particle-svg" data-helix="none" data-orientation="alternating" role="img" aria-label="Gestreckte Cellulose-Sechseck-Kette ohne Helix">
         <rect x="4" y="4" width="352" height="167" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.14"/>
@@ -233,6 +234,43 @@
     </g>`;
   }
 
+  function drawFischerChainBlock(opts) {
+    const x = opts.x;
+    const y = opts.y !== undefined ? opts.y : 32;
+    const width = opts.width || 56;
+    const height = opts.height || 96;
+    const bindFromX = opts.bindFromX;
+    const cx = x + width / 2;
+    const isWide = width >= 72;
+    const pillW = isWide ? 44 : 40;
+    const pillX = cx - pillW / 2;
+    const barLeft = isWide ? cx - 11 : cx - 10;
+    const barRight = isWide ? cx + 11 : cx + 9;
+    const ohRightX = isWide ? cx + 22 : cx + 17;
+    const hoLeftX = isWide ? cx - 22 : cx - 17;
+    const ohFontSize = isWide ? 7.5 : 7.2;
+    const ch2FontSize = isWide ? 8 : 7.5;
+    const c4Line = bindFromX != null
+      ? `<line x1="${bindFromX}" y1="${y + 60}" x2="${cx + 9}" y2="${y + 60}" stroke="#0f766e" stroke-width="2"/>`
+      : `<line x1="${barLeft}" y1="${y + 60}" x2="${barRight}" y2="${y + 60}" stroke="#0f766e" stroke-width="1.6"/>
+         <text x="${ohRightX}" y="${y + 63}" text-anchor="middle" font-size="${ohFontSize}" font-weight="700" fill="#0f766e">OH</text>`;
+
+    return `
+      <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="4 2.5"/>
+      <rect x="${pillX}" y="${y + 5}" width="${pillW}" height="19" rx="6" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.6"/>
+      <text x="${cx}" y="${y + 18}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f766e">CHO</text>
+      <line x1="${cx}" y1="${y + 24}" x2="${cx}" y2="${y + 79}" stroke="#0f766e" stroke-width="2"/>
+      <line x1="${barLeft}" y1="${y + 34}" x2="${barRight}" y2="${y + 34}" stroke="#0f766e" stroke-width="1.6"/>
+      <text x="${ohRightX}" y="${y + 37}" text-anchor="middle" font-size="${ohFontSize}" font-weight="700" fill="#0f766e">OH</text>
+      <line x1="${isWide ? barLeft : cx - 9}" y1="${y + 47}" x2="${isWide ? barRight : cx + 10}" y2="${y + 47}" stroke="#0f766e" stroke-width="1.6"/>
+      <text x="${hoLeftX}" y="${y + 50}" text-anchor="middle" font-size="${ohFontSize}" font-weight="700" fill="#0f766e">HO</text>
+      ${c4Line}
+      <line x1="${barLeft}" y1="${y + 73}" x2="${barRight}" y2="${y + 73}" stroke="#0f766e" stroke-width="1.6"/>
+      <text x="${ohRightX}" y="${y + 76}" text-anchor="middle" font-size="${ohFontSize}" font-weight="700" fill="#0f766e">OH</text>
+      <text x="${cx}" y="${y + 90}" text-anchor="middle" font-size="${ch2FontSize}" font-weight="700" fill="#0f766e">CH₂OH</text>
+    `;
+  }
+
   function renderReducingSugarParticleSvg(sampleId, state, variant) {
     const ready = Boolean(state && state.reagentAdded && state.heated);
     const isBenedict = variant === "benedict";
@@ -240,20 +278,40 @@
     if (sampleId === "saccharose") {
       return `<svg viewBox="0 0 360 175" class="particle-svg" role="img" aria-label="Saccharose als nicht-reduzierendes Vollacetal">
         <rect x="4" y="4" width="352" height="167" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.14"/>
-        <text x="18" y="24" font-size="11.5" font-weight="700" fill="currentColor">Saccharose: α-1,β-2-Vollacetal (beide Ringe blockiert)</text>
+        <text x="18" y="24" font-size="10.5" font-weight="700" fill="currentColor">Saccharose: α-1,β-2-Vollacetal (beide Ringe blockiert)</text>
         ${drawHexagon(88, 82, 22, { fill: "#e0f2fe", stroke: "#0284c7", label: "Glc" })}
         <line x1="110" y1="82" x2="148" y2="82" stroke="#dc2626" stroke-width="3"/>
         ${drawPentagon(172, 82, 22, { fill: "#fef3c7", stroke: "#d97706", label: "Fru" })}
         <text x="272" y="86" text-anchor="middle" font-size="12" font-weight="700" fill="#dc2626">✕ keine Ringöffnung</text>
-        <text x="180" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="${isBenedict ? "#1d6fd6" : "#475569"}">${isBenedict ? "Cu²⁺ bleibt unreduziert (Lösung bleibt blau)" : "[Ag(NH₃)₂]⁺ bleibt unreduziert (kein Silberspiegel)"}</text>
+        <text x="180" y="148" text-anchor="middle" font-size="10.5" font-weight="700" fill="${isBenedict ? "#1d6fd6" : "#475569"}">${isBenedict ? "Cu²⁺ bleibt unreduziert (Lösung bleibt blau)" : "[Ag(NH₃)₂]⁺ bleibt unreduziert (kein Silberspiegel)"}</text>
       </svg>`;
     }
 
     if (sampleId === "staerke") {
-      return hexChainSvg("amylose", { reagentAdded: false, heated: false }).replace(
-        "α-1,4-Sechseck-Helix der Amylose (wartet auf Lugol-Zugabe)",
-        "Polysaccharid: verschwindend wenige Endgruppen → praktisch negativ"
-      );
+      const chainCoords = [
+        [56, 78], [92, 56], [130, 68], [166, 96], [204, 62], [240, 92]
+      ];
+      const chainLinks = chainCoords
+        .slice(1)
+        .map(([x, y], i) => `<line x1="${chainCoords[i][0]}" y1="${chainCoords[i][1]}" x2="${x}" y2="${y}" stroke="#1d4ed8" stroke-width="2.4"/>`)
+        .join("");
+      const chainHexes = chainCoords
+        .map(([x, y]) => drawHexagon(x, y, 13, { fill: "#dbeafe", stroke: "#1d4ed8", label: "Glc", fontSize: 8.5 }))
+        .join("");
+
+      return `<svg viewBox="0 0 360 175" class="particle-svg" role="img" aria-label="Stärke (Amylose): Polysaccharid mit nur einer reduzierenden Endgruppe">
+        <rect x="4" y="4" width="352" height="167" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.14"/>
+        <text x="18" y="23" font-size="11" font-weight="700" fill="currentColor">Stärke (Amylose): nur 1 freies Kettenende (α-1,4)</text>
+        <circle cx="22" cy="78" r="1.8" fill="#1d4ed8"/>
+        <circle cx="29" cy="78" r="1.8" fill="#1d4ed8"/>
+        <circle cx="36" cy="78" r="1.8" fill="#1d4ed8"/>
+        ${chainLinks}
+        ${chainHexes}
+        <text x="136" y="123" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.78">Hunderte α-1,4-Ringe (blockiert)</text>
+        ${drawFischerChainBlock({ x: 274, y: 32, width: 56, height: 96, bindFromX: 253 })}
+        <text x="180" y="146" text-anchor="middle" font-size="10.5" font-weight="700" fill="${isBenedict ? "#1d6fd6" : "#475569"}">Verschwindend wenige freie Endgruppen</text>
+        <text x="180" y="161" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor" opacity="0.82">${isBenedict ? "→ kein sichtbares Cu₂O↓ (praktisch negativ)" : "→ kein sichtbarer Silberspiegel (praktisch negativ)"}</text>
+      </svg>`;
     }
 
     const isPos = sampleId === "glucose" || sampleId === "fructose" || sampleId === "maltose";
@@ -264,19 +322,6 @@
         <text x="180" y="110" text-anchor="middle" font-size="11.5" fill="${isBenedict ? "#1d6fd6" : "#64748b"}">${isBenedict ? "Cu²⁺-Citrat-Komplex bleibt klar blau" : "[Ag(NH₃)₂]⁺ bleibt klar gelöst (kein Silberspiegel)"}</text>
       </svg>`;
     }
-
-    const heading =
-      sampleId === "fructose"
-        ? "Fructose ⇌ Endiol ⇌ Aldose (im Alkalischen)"
-        : "Halbacetal ⇌ offenkettiges Aldehyd";
-    const leftRing =
-      sampleId === "fructose"
-        ? drawPentagon(52, 78, 19, { fill: "#fef3c7", stroke: "#d97706", label: "Fru" })
-        : drawHexagon(52, 78, 18, {
-            fill: "#e0f2fe",
-            stroke: "#0284c7",
-            label: sampleId === "maltose" ? "Mal" : "Glc"
-          });
 
     const arrowColor = isBenedict ? (ready ? "#c84624" : "#1d6fd6") : ready ? "#334155" : "#64748b";
     const boxFill = isBenedict ? (ready ? "#fee2e2" : "#dbeafe") : ready ? "#cbd5e1" : "#f1f5f9";
@@ -305,18 +350,49 @@
         : "Wärmezufuhr (80 °C) aktiviert die Redoxreaktion";
     const footerColor = isBenedict ? (ready ? "#c84624" : "#1d6fd6") : "#334155";
 
-    return `<svg viewBox="0 0 360 175" class="particle-svg" role="img" aria-label="${isBenedict ? "Benedict" : "Tollens"} Redoxreaktion auf Teilchenebene">
+    const heading =
+      sampleId === "fructose"
+        ? "Fructose ⇌ Endiol ⇌ Aldose (im Alkalischen)"
+        : sampleId === "maltose"
+          ? "Maltose (Disaccharid): Halbacetal ⇌ Aldehyd"
+          : "Halbacetal ⇌ offenkettiges Aldehyd";
+    const ariaLabel =
+      sampleId === "maltose"
+        ? `${isBenedict ? "Benedict" : "Tollens"} Redoxreaktion von Maltose (Disaccharid) auf Teilchenebene`
+        : `${isBenedict ? "Benedict" : "Tollens"} Redoxreaktion auf Teilchenebene`;
+
+    let leftAndMiddle = "";
+    if (sampleId === "maltose") {
+      leftAndMiddle = `
+        ${drawHexagon(28, 78, 13, { fill: "#e0f2fe", stroke: "#0284c7", label: "Glc", fontSize: 8.5 })}
+        <line x1="41" y1="78" x2="53" y2="78" stroke="#0284c7" stroke-width="2.4"/>
+        ${drawHexagon(66, 78, 13, { fill: "#e0f2fe", stroke: "#0284c7", label: "Glc", fontSize: 8.5 })}
+        <text x="47" y="108" text-anchor="middle" font-size="9.5" font-weight="600" fill="currentColor" opacity="0.78">Maltose (α-1,4)</text>
+        <text x="91" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">⇌</text>
+        ${drawHexagon(115, 92, 13, { fill: "#e0f2fe", stroke: "#0284c7", label: "Glc", fontSize: 8.5 })}
+        ${drawFischerChainBlock({ x: 136, y: 32, width: 56, height: 96, bindFromX: 128 })}
+      `;
+    } else {
+      const leftRing =
+        sampleId === "fructose"
+          ? drawPentagon(46, 78, 18, { fill: "#fef3c7", stroke: "#d97706", label: "Fru" })
+          : drawHexagon(46, 78, 18, { fill: "#e0f2fe", stroke: "#0284c7", label: "Glc" });
+      leftAndMiddle = `
+        ${leftRing}
+        <text x="79" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">⇌</text>
+        ${drawFischerChainBlock({ x: 104, y: 32, width: 80, height: 96 })}
+      `;
+    }
+
+    return `<svg viewBox="0 0 360 175" class="particle-svg" role="img" aria-label="${ariaLabel}">
       <rect x="4" y="4" width="352" height="167" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.14"/>
       <text x="18" y="24" font-size="11.5" font-weight="700" fill="currentColor">${heading}</text>
-      ${leftRing}
-      <text x="84" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">⇌</text>
-      <rect x="98" y="58" width="78" height="40" rx="8" fill="#ecfeff" stroke="#0f766e" stroke-width="1.8"/>
-      <text x="137" y="82" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">R–CHO</text>
-      ${drawArrow(180, 78, 224, arrowColor)}
-      <text x="202" y="68" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">2 e⁻</text>
-      <rect x="228" y="48" width="118" height="60" rx="10" fill="${boxFill}" stroke="${boxStroke}" stroke-width="2"/>
-      <text x="287" y="72" text-anchor="middle" font-size="11.5" font-weight="700" fill="${mainTextFill}">${topProductText}</text>
-      <text x="287" y="92" text-anchor="middle" font-size="10" fill="#334155">${subProductText}</text>
+      ${leftAndMiddle}
+      ${drawArrow(196, 78, 232, arrowColor)}
+      <text x="214" y="68" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">2 e⁻</text>
+      <rect x="236" y="48" width="112" height="60" rx="10" fill="${boxFill}" stroke="${boxStroke}" stroke-width="2"/>
+      <text x="292" y="72" text-anchor="middle" font-size="11.5" font-weight="700" fill="${mainTextFill}">${topProductText}</text>
+      <text x="292" y="92" text-anchor="middle" font-size="10" fill="#334155">${subProductText}</text>
       <text x="180" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="${footerColor}">${footerText}</text>
     </svg>`;
   }
@@ -421,6 +497,25 @@
             ? `<text x="180" y="156" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">Schlüssel-Schloss passt → Testfeld färbt sich grün</text>`
             : `<text x="180" y="156" text-anchor="middle" font-size="11.5" font-weight="700" fill="#dc2626">Schlüssel-Schloss passt nicht → Testfeld bleibt gelb</text>`;
 
+        let negSymbol = "";
+        if (sampleId === "maltose") {
+          negSymbol = `${drawHexagon(144, 76, 14, { fill: "#fee2e2", stroke: "#dc2626", textFill: "#991b1b", label: "Glc" })}
+               <line x1="158" y1="76" x2="170" y2="76" stroke="#dc2626" stroke-width="2.5"/>
+               ${drawHexagon(184, 76, 14, { fill: "#fee2e2", stroke: "#dc2626", textFill: "#991b1b", label: "Glc" })}
+               <text x="164" y="108" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626">Maltose</text>`;
+        } else if (sampleId === "saccharose") {
+          negSymbol = `${drawHexagon(144, 76, 14, { fill: "#fee2e2", stroke: "#dc2626", textFill: "#991b1b", label: "Glc" })}
+               <line x1="158" y1="76" x2="170" y2="76" stroke="#dc2626" stroke-width="2.5"/>
+               ${drawPentagon(186, 76, 15, { fill: "#fee2e2", stroke: "#dc2626", textFill: "#991b1b", label: "Fru" })}
+               <text x="165" y="108" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626">Saccharose</text>`;
+        } else if (sampleId === "fructose") {
+          negSymbol = `${drawPentagon(165, 76, 17, { fill: "#fee2e2", stroke: "#dc2626", textFill: "#991b1b", label: "Fru" })}
+               <text x="165" y="108" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626">D-Fructose</text>`;
+        } else {
+          negSymbol = `<rect x="132" y="56" width="68" height="40" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+               <text x="166" y="80" text-anchor="middle" font-size="10.5" font-weight="700" fill="#991b1b">${negLabels[sampleId] || sampleId}</text>`;
+        }
+
         return `<svg viewBox="0 0 360 175" class="particle-svg" role="img" aria-label="Enzym-Substrat-Spezifität der Glucose-Oxidase">
           <rect x="4" y="4" width="352" height="167" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.14"/>
           <path d="M24,42 H112 V64 L92,76 L112,88 V116 H24 Z" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
@@ -431,9 +526,8 @@
                <rect x="220" y="48" width="122" height="58" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
                <text x="281" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="#14532d">Enzymreaktion aktiv</text>
                <text x="281" y="90" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0e6b58">→ grüner Farbstoff</text>`
-            : `<rect x="132" y="56" width="88" height="40" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
-               <text x="176" y="80" text-anchor="middle" font-size="10.5" font-weight="700" fill="#991b1b">${negLabels[sampleId] || sampleId}</text>
-               <text x="250" y="82" font-size="18" font-weight="800" fill="#dc2626">✕ blockiert</text>`}
+            : `${negSymbol}
+               <text x="234" y="82" font-size="16" font-weight="800" fill="#dc2626">✕ blockiert</text>`}
           ${badge}
         </svg>`;
       }

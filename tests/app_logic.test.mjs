@@ -594,11 +594,15 @@ test("molecule modal maintains chemical, atom-label, and reactant-vs-product coh
     assert.equal(fru.cards.filter((c) => c.rowGroup === 0).length, 3);
     assert.equal(fru.cards.filter((c) => c.rowGroup === 1).length, 3);
 
-    // Staerke must explicitly depict the single free chain-end hemiacetal at C1 and explain why no macroscopic color appears
+    // Staerke must explicitly depict the single opened chain-end aldehyde at C1' and explain why no macroscopic color appears
     const sta = mol.getMoleculeModalContent(expId, "staerke", { reagentAdded: true, heated: true });
     assert.match(sta.cards[0].svg, />C1</);
     assert.match(sta.cards[0].svg, />C4</);
-    assert.match(sta.cards[0].svg, /OH \/ H/);
+    assert.match(sta.cards[0].svg, />C4′</);
+    assert.match(sta.cards[0].svg, />C1′</);
+    assert.match(sta.cards[0].svg, />CHO</);
+    assert.match(sta.cards[0].svg, /Aldehyd \(–CHO\)/);
+    assert.match(sta.cards[0].svg, />CH₂OH</);
     assert.match(sta.cards[0].svg, /Halbacetal/);
     assert.doesNotMatch(sta.reagentNote.caption, /Ohne freie Aldehydgruppe/);
   }

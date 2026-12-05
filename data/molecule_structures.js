@@ -560,91 +560,110 @@
 
   function svgAmylose(mode) {
     if (mode === "reducing") {
-      const leftHexes = [36, 62, 88, 114, 140, 166]
+      const leftHexes = [34, 58, 82, 106, 130, 154]
         .map((x, idx) =>
-          (idx > 0 ? bond(x - 17, 46, x - 9, 46, { stroke: C.block, width: 1.5 }) : "") +
-          miniHex(x, 46, 9, "none", C.block, 1.5)
+          (idx > 0 ? bond(x - 15.5, 49, x - 8.5, 49, { stroke: C.block, width: 1.5 }) : "") +
+          miniHex(x, 49, 8.5, "none", C.block, 1.5)
         )
         .join("");
-      const rightHexes = [212, 238, 264, 290, 316, 342, 368, 394]
+      const rightHexes = [196, 220, 244, 268, 292, 316, 340, 364, 388]
         .map((x, idx) =>
-          (idx > 0 ? bond(x - 17, 46, x - 9, 46, { stroke: C.block, width: 1.5 }) : "") +
-          miniHex(x, 46, 9, "none", C.block, 1.5)
+          (idx > 0 ? bond(x - 15.5, 49, x - 8.5, 49, { stroke: C.block, width: 1.5 }) : "") +
+          miniHex(x, 49, 8.5, "none", C.block, 1.5)
         )
         .join("");
 
       return svgWrap(
-        "0 0 480 238",
-        "Amylose-Kette: lange Polymerkette aus hunderten bis tausenden α-1,4-Vollacetalen und genau einem freien Halbacetal an C1 am Kettenende",
+        "0 0 480 264",
+        "Amylose-Kette: lange Polymerkette aus hunderten bis tausenden α-1,4-Vollacetalen und genau einem geöffneten Kettenende mit freier Aldehydgruppe an C1′",
         `
           <!-- Top overview strip: full macromolecule scale -->
-          <rect x="14" y="8" width="452" height="58" rx="10" fill="${C.bond}" fill-opacity="0.03" stroke="${C.bond}" stroke-opacity="0.16"/>
-          ${txt(214, 24, "Lange Kette: n ≈ 300–1000 Vollacetal-Ringe (α-1,4)", { size: 10, fill: C.block })}
-          ${txt(434, 24, "1 Ende", { size: 10, fill: C.accent })}
+          <rect x="14" y="8" width="452" height="66" rx="10" fill="${C.bond}" fill-opacity="0.03" stroke="${C.bond}" stroke-opacity="0.16"/>
+          ${txt(206, 21, "Lange Kette: n ≈ 300–1000 Vollacetal-Ringe (α-1,4)", { size: 10, fill: C.block })}
+          ${txt(438, 21, "1 Ende", { size: 10, fill: C.accent })}
           ${leftHexes}
-          ${txt(189, 50, "…", { size: 14, fill: C.block })}
+          ${txt(175, 53, "…", { size: 14, fill: C.block })}
           ${rightHexes}
-          ${bond(403, 46, 422, 46, { stroke: C.accent, width: 1.8 })}
-          ${miniHex(432, 46, 10, "rgba(15,118,110,0.16)", C.accent, 2.2)}
 
-          <!-- Bracket & caption pointing into structural zoom -->
-          ${txt(240, 80, "Ausschnitt des Kettenendes (Strukturformel):", { size: 9.5, fill: C.muted })}
+          <!-- Mini Fischer chain block at terminal end (Vorschlag 1) -->
+          <rect x="415" y="27" width="40" height="43" rx="6" fill="${C.accent}" fill-opacity="0.08" stroke="${C.accent}" stroke-opacity="0.75" stroke-width="1.3" stroke-dasharray="3 2"/>
+          <rect x="421" y="29.5" width="28" height="10" rx="3" fill="${C.accent}" fill-opacity="0.16" stroke="${C.accent}" stroke-width="1.1"/>
+          ${txt(435, 37, "CHO", { size: 6.5, fill: C.accent })}
+          <line x1="435" y1="39.5" x2="435" y2="61" stroke="${C.accent}" stroke-width="1.6"/>
+          <line x1="430" y1="44" x2="443" y2="44" stroke="${C.accent}" stroke-width="1.3"/>
+          <line x1="427" y1="49" x2="440" y2="49" stroke="${C.accent}" stroke-width="1.3"/>
+          ${bond(396.5, 49, 435, 49, { stroke: C.accent, width: 1.8 })}
+          <line x1="430" y1="55" x2="443" y2="55" stroke="${C.accent}" stroke-width="1.3"/>
+          ${txt(435, 67, "CH₂OH", { size: 5.8, fill: C.accent })}
+
+          <!-- Bracket & caption pointing into structural zoom (clear gap above CH2OH) -->
+          ${txt(240, 90, "Ausschnitt des Kettenendes (Strukturformel):", { size: 10, fill: C.muted })}
 
           <!-- Polymer repeat bracket [ ... ]_n -->
-          <path d="M 32,96 H 24 V 202 H 32" fill="none" stroke="${C.block}" stroke-width="2.2" stroke-linecap="round"/>
-          <path d="M 164,96 H 172 V 202 H 164" fill="none" stroke="${C.block}" stroke-width="2.2" stroke-linecap="round"/>
-          ${txt(181, 206, "n", { size: 12, fill: C.block })}
+          <path d="M 28,116 H 20 V 218 H 28" fill="none" stroke="${C.block}" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M 148,116 H 156 V 218 H 148" fill="none" stroke="${C.block}" stroke-width="2.2" stroke-linecap="round"/>
+          ${txt(164, 222, "n", { size: 12, fill: C.block })}
 
           <!-- Incoming glycosidic bond inside bracket -->
-          ${bond(32, 148, 52, 148, { stroke: C.block })}
-          ${txt(42, 140, "C4", { size: 9.5, fill: C.block })}
+          ${bond(28, 166, 44, 166, { stroke: C.block })}
+          ${txt(36, 158, "C4", { size: 9.5, fill: C.block })}
 
           <!-- Unit 1 (internal Vollacetal repeat unit) -->
-          ${bond(52, 148, 72, 114)}
-          ${bond(72, 114, 108, 114)}
-          ${bond(130, 124, 148, 148)}
-          ${bond(148, 148, 128, 180, { width: 2.5 })}
-          ${bond(72, 180, 128, 180, { width: 3.8 })}
-          ${bond(52, 148, 72, 180, { width: 2.5 })}
-          ${txt(119, 118, "O", { fill: C.o, size: 11.5 })}
-          ${bond(72, 114, 72, 92)}
-          ${txt(72, 86, "CH₂OH", { size: 9 })}
-          ${txt(159, 142, "C1", { size: 9.5, fill: C.block })}
-          ${txt(98, 214, "n ≈ 300–1000× Vollacetal", { size: 9.5, fill: C.block })}
+          ${bond(44, 166, 62, 134)}
+          ${bond(62, 134, 96, 134)}
+          ${bond(117, 143, 134, 166)}
+          ${bond(134, 166, 114, 198, { width: 2.5 })}
+          ${bond(62, 198, 114, 198, { width: 3.8 })}
+          ${bond(44, 166, 62, 198, { width: 2.5 })}
+          ${txt(107, 138, "O", { fill: C.o, size: 11.5 })}
+          ${bond(62, 134, 62, 114)}
+          ${txt(62, 108, "CH₂OH", { size: 9 })}
+          ${txt(145, 160, "C1", { size: 9.5, fill: C.block })}
+          ${txt(88, 232, "n ≈ 300–1000× Vollacetal", { size: 9.5, fill: C.block })}
 
-          <!-- alpha-1,4 Vollacetal link -->
-          ${bond(148, 148, 148, 174, { stroke: C.block })}
-          ${bond(148, 174, 178, 174, { stroke: C.block })}
-          ${txt(188, 178, "O", { fill: C.block, size: 11.5 })}
-          ${bond(198, 174, 218, 148, { stroke: C.block })}
-          ${txt(206, 140, "C4", { size: 9.5, fill: C.block })}
+          <!-- alpha-1,4 Vollacetal link to C4' -->
+          ${bond(134, 166, 134, 190, { stroke: C.block })}
+          ${bond(134, 190, 160, 190, { stroke: C.block })}
+          ${txt(170, 194, "O", { fill: C.block, size: 11.5 })}
+          ${bond(180, 190, 196, 168, { stroke: C.block })}
+          ${txt(170, 210, "α-1,4", { size: 9, fill: C.block })}
 
-          <!-- Unit 2 (terminal unit with free Halbacetal at C1) -->
-          ${bond(218, 148, 238, 114)}
-          ${bond(238, 114, 274, 114)}
-          ${bond(296, 124, 314, 148)}
-          ${bond(314, 148, 294, 180, { width: 2.5 })}
-          ${bond(238, 180, 294, 180, { width: 3.8 })}
-          ${bond(218, 148, 238, 180, { width: 2.5 })}
-          ${txt(285, 118, "O", { fill: C.o, size: 11.5 })}
-          ${bond(238, 114, 238, 92)}
-          ${txt(238, 86, "CH₂OH", { size: 9 })}
+          <!-- Unit 2 (opened terminal Glucose unit in Maltose style: C6' - C5' - C4' - C3' - C2' - C1') -->
+          ${txt(186, 159, "C4′", { size: 9.5, fill: C.accent })}
+          ${bond(196, 168, 218, 134)}
+          ${bond(218, 134, 218, 113)}
+          ${txt(218, 106, "CH₂OH (C6′)", { size: 9 })}
+          ${txt(202, 132, "C5′", { size: 9, fill: C.muted })}
+          ${bond(218, 134, 244, 134)}
+          ${txt(257, 138, "OH", { size: 10, fill: C.o })}
 
-          <!-- Free C1 Halbacetal at chain end -->
-          <circle cx="336" cy="122" r="23" fill="${C.accent}" fill-opacity="0.12" stroke="${C.accent}" stroke-width="1.5" stroke-dasharray="3 2"/>
-          ${bond(314, 148, 314, 120, { stroke: C.accent, width: 2.3 })}
-          ${txt(336, 118, "OH / H", { size: 11, fill: C.accent })}
-          ${bond(314, 148, 314, 174)}
-          ${txt(326, 188, "H / OH", { size: 10, fill: C.muted })}
-          ${txt(342, 152, "C1", { size: 10.5, fill: C.accent })}
+          ${bond(196, 168, 228, 196)}
+          ${txt(215, 208, "C3′", { size: 9, fill: C.muted })}
+          ${bond(228, 196, 228, 176)}
+          ${txt(228, 170, "OH", { size: 9.5, fill: C.o })}
 
-          <!-- Callout for single free hemiacetal -->
-          <rect x="372" y="114" width="96" height="60" rx="8" fill="${C.accent}" fill-opacity="0.09" stroke="${C.accent}" stroke-width="1.4"/>
-          ${txt(420, 134, "1× freies", { size: 10.5, fill: C.accent })}
-          ${txt(420, 148, "Halbacetal", { size: 10.5, fill: C.accent })}
-          ${txt(420, 162, "(Kettenende)", { size: 9.5, fill: C.muted })}
+          ${bond(228, 196, 266, 196)}
+          ${txt(266, 185, "C2′", { size: 9, fill: C.muted })}
+          ${bond(266, 196, 266, 217)}
+          ${txt(266, 229, "OH", { size: 9.5, fill: C.o })}
 
-          ${txt(240, 232, "Verhältnis ca. 1000 : 1 → Konzentration für positive Färbung viel zu gering", { size: 10, fill: C.muted })}
+          <!-- Highlighted free Aldehyde at C1' -->
+          <rect x="282" y="122" width="84" height="82" rx="10" fill="${C.accent}" fill-opacity="0.10" stroke="${C.accent}" stroke-width="1.5"/>
+          ${txt(324, 114, "Aldehyd (–CHO)", { size: 9.5, fill: C.accent })}
+          ${bond(266, 196, 298, 164)}
+          ${txt(302, 168, "C1′", { size: 10.5, fill: C.accent })}
+          ${doubleBond(312, 156, 334, 140, -1.5, -2, { stroke: C.o })}
+          ${txt(345, 142, "O", { size: 11.5, fill: C.o })}
+          ${bond(298, 174, 298, 191, { stroke: C.accent })}
+          ${txt(298, 201, "H", { size: 10.5, fill: C.accent })}
+
+          <!-- Callout for single open chain end -->
+          <rect x="378" y="132" width="90" height="62" rx="8" fill="${C.accent}" fill-opacity="0.08" stroke="${C.accent}" stroke-width="1.4"/>
+          ${txt(423, 151, "1× offenes", { size: 10, fill: C.accent })}
+          ${txt(423, 165, "Kettenende", { size: 10, fill: C.accent })}
+          ${txt(423, 180, "(Halbacetal ⇌ –CHO)", { size: 8.5, fill: C.muted })}
+
+          ${txt(240, 253, "Verhältnis ca. 1000 : 1 → Konzentration für positive Färbung viel zu gering", { size: 9.5, fill: C.muted })}
         `
       );
     }
