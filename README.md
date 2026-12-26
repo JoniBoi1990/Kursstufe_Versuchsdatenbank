@@ -1,15 +1,15 @@
 # Interaktive Versuchsdatenbank Kursstufe Chemie (Schule Birklehof)
 
 > **Digitales Versuchskompendium & Nachschlagewerk für das Basisfach und Leistungsfach (Kursstufe Chemie BW)**  
-> Module: **Nachweisreaktionen (Kohlenhydrate & Proteine)**, **Kalorimetrie (Equal-Area-Auswertung)** sowie **Elektrochemie (Galvanische Zellen & Iodometrie)** im Werkbank-Layout.
+> Module: **Nachweisreaktionen (Kohlenhydrate & Proteine)**, **Kalorimetrie (Equal-Area-Auswertung)** sowie **Elektrochemie (Galvanische Zellen, Iodometrie & Faraday-Gesetze)** im Werkbank-Layout.
 
 ---
 
 ## Didaktisches Konzept
 
-* **Kompaktes Kompendium & Labor-Werkbank:** Nachweise arbeiten im bewährten Split-Screen; komplexe Experimente (`Galvanische Zellen`, `Iodometrie`) nutzen das **Werkbank-+-Wissens-Dock-Layout** (große Experimentier- und Teilchenbühne oben, kompaktes Messprotokoll, Laboranleitung und Theorie/LF-Vertiefung darunter).
+* **Kompaktes Kompendium & Labor-Werkbank:** Nachweise arbeiten im bewährten Split-Screen; komplexe Experimente (`Galvanische Zellen`, `Iodometrie`, `Faraday-Gesetze`) nutzen das **Werkbank-+-Wissens-Dock-Layout** (große Experimentier- und Teilchenbühne oben, kompaktes Messprotokoll, Laboranleitung und Theorie/LF-Vertiefung darunter).
 * **Schul-iPad-Optimierung (Katalog-Drawer):** Über `☰ Katalog` lässt sich die Seitenleiste jederzeit ein- und ausklappen; auf dem iPad und bei Werkbank-Versuchen öffnet sie als platzsparender Slide-in-Drawer.
-* **BF / LF-Differenzierung:** Über `LF: Aus (BF)` / `LF: Aktiv` werden Leistungsfach-Module (`Tollens-Probe`, `Kalorimetrie`, `Iodometrie`) sowie LF-Teilmodelle in `Galvanische Zellen` (`Doppelschicht`, `Expertenmodus`, `Nernst-Gleichung`) gezielt ein- oder ausgeblendet.
+* **BF / LF-Differenzierung:** Über `LF: Aus (BF)` / `LF: Aktiv` werden Leistungsfach-Module (`Tollens-Probe`, `Kalorimetrie`, `Iodometrie`, `Faraday-Gesetze`) sowie LF-Teilmodelle in `Galvanische Zellen` (`Doppelschicht`, `Expertenmodus`, `Nernst-Gleichung`) gezielt ein- oder ausgeblendet.
 * **Einheitliche Polysaccharid-Modelle:** Polysaccharide (Amylose, Amylopektin/Glykogen, Cellulose) werden auf der Teilchenebene konsequent als **Ketten aus Sechsecken (= Glucose-Einheiten)** dargestellt.
 
 ---
@@ -36,7 +36,8 @@ Kursstufe_Versuchsdatenbank/
 │   ├── galvanik_chem.js        # Fachlogik für Galvanische Zellen, Doppelschicht & Nernst
 │   ├── galvanik_particles.js   # Echtzeit-Canvas-Engine (Teilchenebene & Doppelschicht-Labor)
 │   ├── galvanische_zellen.js   # Werkbank-Modul Galvanische Zellen (BF + LF)
-│   └── iodometrie.js           # Werkbank-Modul Iodometrie 1a & Rücktitration 1b (LF)
+│   ├── iodometrie.js           # Werkbank-Modul Iodometrie 1a & Rücktitration 1b (LF)
+│   └── faraday_elektrolyse.js  # Werkbank-Modul Faraday-Gesetze: 1. Gesetz Kupferelektrolyse & 2. Gesetz Reihenschaltung (LF)
 ├── tests/                      # Automatisierte Node.js-Tests (node --test)
 └── assets/                     # birklehof_logo.png, mint_logo.png, intro-video.mp4 (austauschbar), intro-poster.jpg
 ```

@@ -19,6 +19,7 @@ test("index.html meets offline file://, accessibility, and DOM contract", () => 
   assert.match(html, /<script\s+defer\s+src="data\/galvanik_particles\.js"><\/script>/);
   assert.match(html, /<script\s+defer\s+src="data\/galvanische_zellen\.js"><\/script>/);
   assert.match(html, /<script\s+defer\s+src="data\/iodometrie\.js"><\/script>/);
+  assert.match(html, /<script\s+defer\s+src="data\/faraday_elektrolyse\.js"><\/script>/);
   assert.match(html, /<script\s+defer\s+src="app\.js"><\/script>/);
 
   for (const id of [
@@ -119,9 +120,9 @@ test("style.css implements Modern Web Guidance for dark-mode, accordion, respons
   assert.match(css, /\.lab-procedure-box\b/);
   assert.match(css, /details\.lab-procedure-box::details-content/);
   assert.match(css, /\.lf-box\b/);
-  assert.match(css, /#f3effd/i);
-  assert.match(css, /#5b3cc4/i);
-  assert.match(css, /#231d3a/i);
+  assert.match(css, /--lf-bg-light:/);
+  assert.match(css, /--lf-accent-light:\s*#006699/i);
+  assert.match(css, /--lf-bg-dark:/);
 
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*no-preference\)/);
   assert.match(css, /@keyframes\s+dropFall\b/);
@@ -146,6 +147,8 @@ test("style.css implements Modern Web Guidance for dark-mode, accordion, respons
   assert.match(css, /button:disabled,\s*select:disabled[\s\S]*?cursor:\s*not-allowed/);
   assert.match(css, /button\.wb-step-done:disabled/);
   assert.match(css, /\.wb-lock-hint\b/);
+  assert.match(css, /\.wb-faraday-svg\b/);
+  assert.match(css, /\.wb-faraday-ratio-banner\b/);
   assert.match(css, /\.intro-welcome-strip\b/);
   assert.match(css, /dialog\.intro-video-modal\b/);
 });

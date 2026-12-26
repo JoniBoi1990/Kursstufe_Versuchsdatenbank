@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var qT = new URLSearchParams(window.location.search).get("theme");
+      if (qT === "light" || qT === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = qT;
+        document.documentElement.dataset.theme = qT;
+      }
+    } catch (e) {}
+  </script>
   <title>Versuchsdatenbank Kursstufe Chemie</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="data/kh_nachweise.js"></script>
@@ -14,18 +23,29 @@
   <script defer src="data/galvanik_particles.js"></script>
   <script defer src="data/galvanische_zellen.js"></script>
   <script defer src="data/iodometrie.js"></script>
+  <script defer src="data/faraday_elektrolyse.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite-defs" aria-hidden="true">
+    <defs>
+      <symbol id="icon-menu" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></symbol>
+      <symbol id="icon-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+      <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+      <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+      <symbol id="icon-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+    </defs>
+  </svg>
   <div class="app-shell">
     <header class="app-header">
       <div class="brand-group">
         <button id="catalog-toggle-btn" type="button" class="catalog-toggle-btn" aria-expanded="false">
-          ☰ Katalog
+          <svg class="icon" aria-hidden="true"><use href="#icon-menu"/></svg> Katalog
         </button>
         <div class="logo-pair">
-          <img src="assets/birklehof_logo.png" alt="Logo Schule Birklehof" width="34" height="34" class="brand-logo">
-          <img src="assets/mint_logo.png" alt="MINT-Logo" width="48" height="34" class="brand-logo brand-logo-mint">
+          <img src="assets/mint_logo.png" alt="MINT-Logo" class="brand-logo brand-logo-mint">
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span class="brand-school-wrap"><img src="assets/birklehof_logo.png" alt="Logo Schule Birklehof" class="brand-logo brand-logo-crest"></span>
         </div>
         <div class="title-block">
           <h1>Versuchsdatenbank Kursstufe Chemie</h1>
@@ -34,13 +54,15 @@
 
       <div class="header-actions">
         <button id="intro-open-btn" type="button" class="ghost-btn intro-trigger-btn" aria-haspopup="dialog">
-          ▶ Kurz-Intro
+          <svg class="icon" aria-hidden="true"><use href="#icon-play"/></svg> Kurz-Intro
         </button>
         <button id="lf-toggle-btn" type="button" class="lf-toggle-btn" aria-expanded="false">
           LF: Aus (BF)
         </button>
         <button id="theme-toggle-btn" type="button" class="ghost-btn theme-btn" aria-label="Farbschema umschalten">
-          🌗 Design
+          <span class="theme-to-dark"><svg class="icon" aria-hidden="true"><use href="#icon-moon"/></svg></span>
+          <span class="theme-to-light"><svg class="icon" aria-hidden="true"><use href="#icon-sun"/></svg></span>
+          <span>Design</span>
         </button>
       </div>
     </header>
@@ -48,14 +70,14 @@
     <section id="intro-welcome-strip" class="intro-welcome-strip" aria-label="Einführung für Lernende">
       <button id="intro-welcome-thumb" type="button" class="intro-thumb-btn" aria-label="Kurz-Intro Video abspielen">
         <img src="assets/intro-poster.jpg" alt="Vorschaubild: Kurz-Intro Versuchsdatenbank" width="240" height="135">
-        <span class="intro-thumb-badge">▶ 0:21</span>
+        <span class="intro-thumb-badge">0:21</span>
       </button>
       <div class="intro-welcome-copy">
         <h2>Versuch verpasst oder im Unterricht zu schnell?</h2>
-        <p>In 21 Sekunden siehst du, wie du alle 9 Versuche in deinem Tempo wiederholst, auf Teilchenebene verstehst und schrittweise auswertest.</p>
+        <p>In 21 Sekunden siehst du, wie du alle 10 Versuche in deinem Tempo wiederholst, auf Teilchenebene verstehst und schrittweise auswertest.</p>
         <div class="intro-welcome-actions">
-          <button id="intro-welcome-play-btn" type="button" class="primary-btn">▶ Kurz-Intro abspielen</button>
-          <button id="intro-welcome-dismiss-btn" type="button" class="ghost-btn">✕ Nicht mehr anzeigen</button>
+          <button id="intro-welcome-play-btn" type="button" class="primary-btn"><svg class="icon" aria-hidden="true"><use href="#icon-play"/></svg> Kurz-Intro abspielen</button>
+          <button id="intro-welcome-dismiss-btn" type="button" class="ghost-btn"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg> Nicht mehr anzeigen</button>
         </div>
       </div>
     </section>
@@ -65,7 +87,7 @@
       <aside id="catalog-controls" class="catalog-sidebar" aria-label="Versuchskatalog und Filter">
         <div class="catalog-drawer-head">
           <span class="catalog-drawer-title">Versuchskatalog</span>
-          <button id="catalog-close-btn" type="button" class="ghost-btn catalog-close-btn" aria-label="Katalog schließen">✕</button>
+          <button id="catalog-close-btn" type="button" class="ghost-btn catalog-close-btn" aria-label="Katalog schließen"></button>
         </div>
         <label class="search-field" for="search-input">
           <span class="sr-only">Versuche durchsuchen</span>
@@ -151,7 +173,7 @@
         <h1 id="molecule-modal-title">Molekülstrukturen</h1>
       </div>
       <form method="dialog">
-        <button id="molecule-modal-close" type="submit" class="ghost-btn modal-close-btn" aria-label="Molekülansicht schließen" autofocus>✕ Schließen</button>
+        <button id="molecule-modal-close" type="submit" class="ghost-btn modal-close-btn" aria-label="Molekülansicht schließen" autofocus>Schließen</button>
       </form>
     </div>
     <div id="molecule-modal-samples" class="molecule-modal-samples" role="group" aria-label="Probe in der Strukturansicht wechseln"></div>
@@ -165,7 +187,7 @@
         <h1 id="intro-video-title">So nutzt du die Versuchsdatenbank</h1>
       </div>
       <form method="dialog">
-        <button id="intro-video-close" type="submit" class="ghost-btn modal-close-btn" aria-label="Video-Anleitung schließen" autofocus>✕ Schließen</button>
+        <button id="intro-video-close" type="submit" class="ghost-btn modal-close-btn" aria-label="Video-Anleitung schließen" autofocus>Schließen</button>
       </form>
     </div>
     <div class="intro-video-body">

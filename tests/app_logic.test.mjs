@@ -16,12 +16,13 @@ function loadAppBundle() {
   const gpart = fs.readFileSync(path.resolve(ROOT, "data/galvanik_particles.js"), "utf8");
   const gz = fs.readFileSync(path.resolve(ROOT, "data/galvanische_zellen.js"), "utf8");
   const iod = fs.readFileSync(path.resolve(ROOT, "data/iodometrie.js"), "utf8");
+  const far = fs.readFileSync(path.resolve(ROOT, "data/faraday_elektrolyse.js"), "utf8");
   const app = fs.readFileSync(path.resolve(ROOT, "app.js"), "utf8");
   const sandbox = { window: {}, console };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
   vm.runInNewContext(
-    kh + "\n" + pr + "\n" + kal + "\n" + mol + "\n" + gchem + "\n" + gpart + "\n" + gz + "\n" + iod + "\n" + app,
+    kh + "\n" + pr + "\n" + kal + "\n" + mol + "\n" + gchem + "\n" + gpart + "\n" + gz + "\n" + iod + "\n" + far + "\n" + app,
     sandbox
   );
   return {
@@ -33,10 +34,10 @@ function loadAppBundle() {
 
 test("filterExperiments matches category, tags, and text queries", () => {
   const { db, App } = loadAppBundle();
-  assert.equal(App.filterExperiments(db.experiments, { query: "", category: "Alle" }).length, 9);
+  assert.equal(App.filterExperiments(db.experiments, { query: "", category: "Alle" }).length, 10);
   assert.deepEqual(
     Array.from(App.filterExperiments(db.experiments, { query: "", category: "Elektrochemie" }), (e) => e.id),
-    ["galvanische-zellen", "iodometrie"]
+    ["galvanische-zellen", "iodometrie", "faraday-elektrolyse"]
   );
   assert.deepEqual(
     Array.from(App.filterExperiments(db.experiments, { query: "", category: "Proteine" }), (e) => e.id),

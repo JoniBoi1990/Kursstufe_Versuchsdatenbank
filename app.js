@@ -261,7 +261,7 @@
       drawerOpen: false,
       introDismissed: store.get(STORAGE_KEYS.introDismissed, "false") === "true",
       lfAllOpen: store.get(STORAGE_KEYS.lfOpen, "false") === "true",
-      theme: store.get(STORAGE_KEYS.theme, "auto"),
+      theme: (() => { try { const q = new URLSearchParams(root.location.search).get("theme"); if (q === "light" || q === "dark") return q; } catch (e) {} return store.get(STORAGE_KEYS.theme, "auto"); })(),
       lab: createLabState(orderedExperiments[0]),
       modalSampleId: null,
       calorimetry: {
@@ -376,8 +376,8 @@
         htmlEl.removeAttribute("data-theme");
       }
       if (el.themeToggleBtn) {
-        const label = state.theme === "dark" ? "☀️ Hell" : state.theme === "light" ? "🌙 Dunkel" : "🌗 Design";
-        el.themeToggleBtn.textContent = label;
+        const label = state.theme === "dark" ? "Hell" : state.theme === "light" ? "Dunkel" : "Design";
+        el.themeToggleBtn.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#icon-${state.theme === "dark" ? "sun" : "moon"}"/></svg><span>${label}</span>`;
       }
     }
 
@@ -547,10 +547,10 @@
       if (el.tempContainer) {
         if (exp.labConfig.supportsHeating) {
           el.tempContainer.innerHTML = `<button type="button" id="heat-toggle-btn" class="heat-btn${state.lab.heated ? " is-hot" : ""}" aria-pressed="${state.lab.heated}">
-            ${state.lab.heated ? "🔥 80 °C (Abkühlen)" : "🌡️ Erwärmen (80 °C)"}
+            ${state.lab.heated ? "80 °C (Abkühlen)" : "Erwärmen (80 °C)"}
           </button>`;
         } else {
-          el.tempContainer.innerHTML = `<span class="temp-badge" title="Raumtemperatur ausreichend">🌡️ 20 °C</span>`;
+          el.tempContainer.innerHTML = `<span class="temp-badge" title="Raumtemperatur ausreichend">20 °C</span>`;
         }
       }
 
@@ -597,7 +597,7 @@
         el.particleStage.innerHTML = `<h3>${escapeHtml(exp.particleModel.title)}</h3>
           <button type="button" class="particle-trigger" data-open-molecules aria-haspopup="dialog" aria-label="Molekülstrukturdarstellungen im Pop-up öffnen">
             <span class="particle-svg-slot"></span>
-            <span class="particle-trigger-cta">🔍 Molekülstrukturen ansehen · <strong class="particle-trigger-sample"></strong></span>
+            <span class="particle-trigger-cta">Molekülstrukturen ansehen · <strong class="particle-trigger-sample"></strong></span>
           </button>
           <div class="legend-row">${legendHtml}</div>`;
       }
@@ -725,11 +725,11 @@
             <span class="control-label">1. Messdaten (CSV)</span>
             <div class="calo-upload-box">
               <label class="calo-file-label" for="calo-file-input">
-                <span class="ghost-btn calo-file-btn">📂 CSV-Datei wählen</span>
+                <span class="ghost-btn calo-file-btn">CSV-Datei wählen</span>
                 <input id="calo-file-input" type="file" accept=".csv,text/csv" class="sr-only">
               </label>
-              <button type="button" class="ghost-btn" data-calo-action="load-demo">📊 Beispieldaten</button>
-              <button type="button" class="ghost-btn" data-calo-action="download-muster">⬇ Muster-CSV</button>
+              <button type="button" class="ghost-btn" data-calo-action="load-demo">Beispieldaten</button>
+              <button type="button" class="ghost-btn" data-calo-action="download-muster">Muster-CSV ↓</button>
             </div>
             ${statusHtml}
             ${manualToggleHtml}
@@ -772,7 +772,7 @@
             <div class="calo-empty-state">
               <h3>Equal-Area-Auswertung bereit</h3>
               <p class="subtitle">Lade links eine SparkVue- oder Standard-CSV hoch oder starte direkt mit den Beispieldaten einer exothermen Neutralisationsreaktion.</p>
-              <button type="button" class="primary-btn" data-calo-action="load-demo">📊 Beispieldaten laden &amp; auswerten</button>
+              <button type="button" class="primary-btn" data-calo-action="load-demo">Beispieldaten laden &amp; auswerten</button>
             </div>`;
         } else {
           const m = cs.result.metrics;
@@ -798,8 +798,8 @@
             </div>
             <div class="calo-plot-frame">${plotSvg}</div>
             <div class="calo-export-row">
-              <button type="button" class="ghost-btn" data-calo-action="download-png">⬇ Plot als PNG</button>
-              <button type="button" class="ghost-btn" data-calo-action="download-csv">⬇ Ergebnisse als CSV</button>
+              <button type="button" class="ghost-btn" data-calo-action="download-png">Plot als PNG ↓</button>
+              <button type="button" class="ghost-btn" data-calo-action="download-csv">Ergebnisse als CSV ↓</button>
             </div>
             <div class="calo-results-grid" aria-label="Detaillierte Auswertungswerte">
               <div class="calo-res-row"><span>Korrigierte Temperaturdifferenz ΔT</span><strong>${r.deltaT_C.toFixed(3)} °C</strong></div>
@@ -843,7 +843,7 @@
 
         if (el.reagentBtn) {
           el.reagentBtn.textContent = state.lab.reagentAdded
-            ? `✓ ${exp.labConfig.reagentLabel} zugegeben`
+            ? `${exp.labConfig.reagentLabel} zugegeben`
             : exp.labConfig.reagentActionLabel;
           if (el.reagentBtn.classList && typeof el.reagentBtn.classList.toggle === "function") {
             el.reagentBtn.classList.toggle("is-added", state.lab.reagentAdded);
@@ -866,8 +866,8 @@
               heatBtn.setAttribute("aria-pressed", String(state.lab.heated));
             }
             heatBtn.textContent = state.lab.heated
-              ? "🔥 80 °C (Abkühlen)"
-              : "🌡️ Erwärmen (80 °C)";
+              ? "80 °C (Abkühlen)"
+              : "Erwärmen (80 °C)";
           }
         }
 
@@ -905,7 +905,7 @@
             el.particleStage.innerHTML = `<h3>${escapeHtml(exp.particleModel.title)}</h3>
               <button type="button" class="particle-trigger" data-open-molecules aria-haspopup="dialog" aria-label="Molekülstrukturdarstellungen im Pop-up öffnen">
                 <span class="particle-svg-slot">${svgMarkup}</span>
-                <span class="particle-trigger-cta">🔍 Molekülstrukturen ansehen · <strong class="particle-trigger-sample">${escapeHtml(activeSample ? activeSample.label : "")}</strong></span>
+                <span class="particle-trigger-cta">Molekülstrukturen ansehen · <strong class="particle-trigger-sample">${escapeHtml(activeSample ? activeSample.label : "")}</strong></span>
               </button>
               <div class="legend-row">${legendHtml}</div>`;
           }
